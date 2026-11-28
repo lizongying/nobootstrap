@@ -1,0 +1,9 @@
+- [x] `Generator` struct 新增 `moduleArrayElemTypes map[string]string` 欄位
+- [x] `Generate` 函數在 `collectVarDecls` 後備份 `arrayElemTypes` 到 `moduleArrayElemTypes`
+- [x] `generateFunctionDefinition` 重置 `arrayElemTypes` 並從 `moduleArrayElemTypes` 還原
+- [x] `generateMainFunction` 重置 `arrayElemTypes` 並從 `moduleArrayElemTypes` 還原
+- [x] `call.go` 第 2847 行 `DEBUG vec-push` print 已移除（並移除已不再使用的 `os` import）
+- [x] benchmarks-no 全部 13 個 benchmark 編譯成功
+- [x] `go test -count=1 ./parser/... ./build/... ./lsp/...` 全部通過，無回歸
+- [x] `make no` 成功重建 `no` 二進位
+- [x] `make lsp` 成功重建 LSP 二進位

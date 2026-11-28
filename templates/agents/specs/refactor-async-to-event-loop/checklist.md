@@ -1,0 +1,35 @@
+# Checklist
+
+- [ ] `src/build/llvm/decl.go` 删除 pthread declare，新增 `@nolang_async_*` 事件循环原语 declare
+- [ ] `src/build/llvm/generator.go` 中 `%task` 类型重定义为 `{ i8*, i8*, i1 }`
+- [ ] `src/runtime/async_runtime.c` 实现就绪队列、等待表、定时器、`nolang_async_enqueue/wait/yield/done/run`
+- [ ] `make no` 编译并链接 async_runtime.c
+- [ ] `-async` 函数经状态机变换为 `%coro_state.N` + `@coro_resume.N`
+- [ ] 状态机变换：局部变量提升为结构体字段，函数体按 awy 点分段
+- [ ] `@coro_resume.N` 入口 switch state 跳转各段
+- [ ] awy 挂起点：done=0 时设 state + wait + ret void（yield）
+- [ ] 函数结束：设 state=-1，call `@nolang_async_done`，唤醒等待者
+- [ ] 非 async 函数中的 awy 报错
+- [ ] `generateRunExpression` 创建状态机实例并入队，不再调 pthread_create
+- [ ] `generateAwaitExpression` 检查 done，未完成 yield，不再调 pthread_join
+- [ ] awy 结果若为堆类型，通过 trackLocalHeapVar 追踪
+- [ ] 模块级代码含 awy 时自动包装为匿名 async 函数，main 调用 async_run
+- [ ] 模块级无 awy 时保持同步执行
+- [ ] `src/std/async/event-loop.no` 实现 async-run/enqueue/wait Nolang 封装
+- [ ] `src/std/async/time.no` 实现 time-sleep-async(ms)
+- [ ] `src/std/async/net.no` 实现 net-read-async/net-write-async
+- [ ] `src/std/async/task.no` 实现 task-yield/task-spawn
+- [ ] `src/std/async/poll.no` 封装 POSIX poll/ppoll
+- [ ] `src/std/async/epoll.no` 封装 Linux epoll_wait
+- [ ] `src/std/async/select.no` 封装 Windows WSAPoll
+- [ ] `src/build/builder.go` 删除 Windows `-lwinpthread`
+- [ ] `tests/mem-safety/async-shared-race.no` 已删除
+- [ ] `tests/mem-safety/async-alloca-escape.no` 预期更新（无栈协程无栈逃逸）
+- [ ] `tests/mem-safety/async-str-result.no` 通过（awy 结果堆数据正确释放）
+- [ ] `tests/mem-safety/async-str-stress.no` 通过（循环 run+awy 无泄漏）
+- [ ] `tests/async.no` 场景全部通过
+- [ ] `tests/test-async-event-loop.no` 新增测试通过
+- [ ] `make no` 构建成功
+- [ ] `make lsp` 构建成功
+- [ ] `./bin/no vet src/std` 无新错误
+- [ ] 遍历 `tests/mem-safety/*.no` 全部无回归

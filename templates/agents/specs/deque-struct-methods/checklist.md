@@ -1,0 +1,17 @@
+- [x] deque 结构体已正确定义，包含 buf []i64、cap i64、head i64、tail i64 四个字段
+- [x] push-front 已转为 deque.push-front 方法，逻辑与原函数等价
+- [x] push-back 已转为 deque.push-back 方法，逻辑与原函数等价
+- [x] pop-front 已转为 deque.pop-front 方法，逻辑与原函数等价
+- [x] pop-back 已转为 deque.pop-back 方法，逻辑与原函数等价
+- [x] peek-front 已转为 deque.peek-front 方法，逻辑与原函数等价
+- [x] peek-back 已转为 deque.peek-back 方法，逻辑与原函数等价
+- [x] deque-size 已转为 deque.size 方法，去掉了 deque- 前缀
+- [x] deque-empty 已转为 deque.empty 方法，去掉了 deque- 前缀
+- [x] clear 已转为 deque.clear 方法
+- [x] 所有方法通过 .field 语法访问结构体字段，不手动传递 buf/cap/head/tail 参数
+- [x] 修改状态的方法直接修改 .head/.tail，不再通过返回值传递
+- [x] 文件头部注释已更新，提供新的结构体+方法用法示例
+- [x] `no vet src/std/` 检查通过，无错误
+- [x] `make no` 编译成功
+- [x] `go test ./...` 全部测试通过
+- [x] 代码风格与 str.no、arr.no、vec.no 等标准库模块保持一致

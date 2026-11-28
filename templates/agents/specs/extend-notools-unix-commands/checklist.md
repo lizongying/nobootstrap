@@ -1,0 +1,79 @@
+# Checklist
+
+- [x] Task 0 标准库：`fs.no` 已有 `realpath`/`readlink`/`mkstemp`/`mkdtemp`/`mkfifo`/`utime` 函数声明
+- [x] Task 0 标准库：`call_stdlib.go` 已有上述 fs 函数 builtin 实现（CLibCall/ForwardFunc 路径正确）
+- [x] Task 0 标准库：`os.no` 已有 `geteuid`/`getegid`/`getgroups`/`uname`/`sysconf`/`num-cpu`/`signal`/`ttyname` 声明
+- [x] Task 0 标准库：`call_stdlib.go` 已有上述 os 函数 builtin 实现
+- [x] Task 0 标准库：`process.no` 已有 `list-all`/`find-by-name`（Linux `/proc` + macOS `libproc`/`sysctl`）
+- [x] Task 0 标准库：已有 `fs.detect-type` 简化文件类型检测
+- [x] Task 0 验证：`make no` + `no vet` 通过，无新增错误
+- [x] Task 0 测试：`tests/` 下测试文件验证 `realpath`/`mktemp`/`uname`/`geteuid`/`num-cpu` 行为
+- [x] Task 1 标准库：`fs.no` 新增 `link`/`rmdir`/`mknod`/`truncate`/`sync`/`lstat` 声明
+- [x] Task 1 标准库：`call_stdlib.go` 新增上述 fs 函数 builtin 实现（CLibCall/ForwardFunc）
+- [x] Task 1 标准库：`os.no` 新增 `getlogin`/`gethostid`/`setpriority`/`getpriority`/`setsid`/`flock`/`sysctl`/`getdomainname`/`syslog` 声明
+- [x] Task 1 标准库：`call_stdlib.go` 新增上述 os 函数 builtin 实现
+- [x] Task 1 标准库：`process.no` 扩展 `spawn`/`wait`
+- [x] Task 1 标准库：`net.no` 擴展 `ifconfig`/`route-list`/`arp-list`
+- [x] Task 1 标准库：新增 `crypto/blake2.no`（BLAKE2b/BLAKE2s）
+- [ ] Task 1 可选：新增 `crypto/deflate.no`（DEFLATE）
+- [ ] Task 1 可选：新增 `iconv.no`（编码转换）
+- [x] Task 1 验证：`make no` + `no vet` 通过，无新增错误（仅 pre-existing md5.no duplicate 'a' 警告）
+- [x] Task 1 测试：`tests/std-unix-fs-os-2.no` 验证 `fs.link`/`fs.truncate`/`os.setpriority`/`os.flock`/`process.spawn` 行为
+- [x] Task 2 文本类：`basename`/`dirname` 行为与 POSIX 一致
+- [x] Task 2 文本类：`true`/`false`/`yes` 行为正确
+- [x] Task 2 文本类：`seq` 支持 `seq LAST`、`seq FIRST LAST`、`seq FIRST STEP LAST`
+- [x] Task 2 文本类：`tac`/`rev`/`nl` 行为正确
+- [x] Task 2 文本类：`paste`/`fold`/`expand`/`unexpand` 行为正确
+- [x] Task 2 文本类：`comm`/`join`/`tsort` 行为正确
+- [x] Task 2 文本类：`shuf`/`factor` 行为正确
+- [x] Task 2 文本类：`expr` 支持整数算术与字符串匹配
+- [x] Task 2 文本类：`column`/`fmt`/`pr`/`clear` 行为正确
+- [ ] Task 2 新增：`b2sum`/`basenc`/`csplit`/`split`/`numfmt`/`dd`/`shred`/`truncate` 行为与 GNU Coreutils 一致
+- [ ] Task 2 新增：`md5sum`/`sha1sum`/`sha224sum`/`sha256sum`/`sha384sum`/`sha512sum` 输出 `<hash>  <file>`，`-c` 校验模式输出 `<file>: OK`
+- [ ] Task 2 新增：`printf` 支持 `%d`/`%s`/`%x`/`%o`/`%c`/`%%`/`\n`/`\t` 转义
+- [ ] Task 2b 文本比较：`diff`/`cmp`/`sdiff`/`diff3` 行为与 GNU diffutils 一致
+- [ ] Task 2c 参数构建：`xargs` 支持 `-I`/`-n`/`-P`/`-0`/`-t`/`-r` 选项
+- [ ] Task 3 文件类：`realpath`/`readlink` 输出符合预期
+- [ ] Task 3 文件类：`mktemp`/`tempfile` 创建并输出临时文件名
+- [ ] Task 3 文件类：`mkfifo` 创建 FIFO
+- [ ] Task 3 文件类：`rename` 批量重命名
+- [ ] Task 3 文件类：`file` 输出类型描述
+- [ ] Task 3 文件类：`touch -d`/`touch -r` 扩展支持
+- [ ] Task 3 新增：`link`/`unlink`/`install`/`rmdir`/`dir`/`vdir`/`dircolors`/`pathchk`/`namei`/`sync`/`hardlink` 行为正确
+- [ ] Task 3 新增：`which`/`whereis` 在 PATH 中正确定位命令
+- [ ] Task 3 新增（可选）：`locate`/`updatedb` 数据库查询与构建
+- [ ] Task 4 系统类：`uname -a`/`-s`/`-n`/`-r`/`-m` 输出正确
+- [ ] Task 4 系统类：`hostname` 输出主机名
+- [ ] Task 4 系统类：`id` 输出 uid/gid/euid/egid/groups
+- [ ] Task 4 系统类：`groups` 输出组列表
+- [ ] Task 4 系统类：`env`/`printenv` 行为正确（列出/查询/设置）
+- [ ] Task 4 系统类：`arch`/`nproc`/`getconf` 输出正确
+- [ ] Task 4 系统类：`tty`/`uptime` 行为正确
+- [ ] Task 4 新增：`logname`/`hostid`/`free`/`vmstat`/`pmap`/`lsof`/`lspci`/`lsusb`/`dmesg`/`sysctl` 行为正确
+- [ ] Task 4 新增：`ifconfig`/`route`/`netstat`/`ss`/`arp`/`domainname` 行为正确
+- [ ] Task 5 进程类：`kill <pid>`/`kill -<sig> <pid>` 行为正确
+- [ ] Task 5 进程类：`pkill`/`killall` 按名杀进程
+- [ ] Task 5 进程类：`pgrep`/`pidof` 按名查 PID
+- [ ] Task 5 进程类：`nohup` 忽略 SIGHUP 执行
+- [ ] Task 5 进程类：`timeout N cmd` 超时杀进程
+- [ ] Task 5 新增：`nice`/`renice`/`watch`/`time`/`setsid`/`flock`/`fuser` 行为正确
+- [ ] Task 6 编码类：`xxd`/`od`/`hexdump` 输出格式与 GNU 兼容
+- [ ] Task 6 编码类：`base32` 编码/解码
+- [ ] Task 6 编码类：`cksum`/`sum` 校验和与 GNU/Coreutils 兼容
+- [ ] Task 6 新增：`uuencode`/`uudecode`/`uuidgen`/`uuidparse`/`cpio`/`dos2unix`/`unix2dos`/`mac2unix`/`unix2mac`/`shar`/`convmv` 行为正确
+- [ ] Task 6 新增：`gzip`/`gunzip`/`zcat`/`gzexe` 行为正确
+- [ ] Task 6 新增：`zforce`/`zgrep`/`zless`/`zmore`/`znew`/`uncompress` 包装器行为正确
+- [ ] Task 6 新增：`iconv`/`recode` 字符集转换正确
+- [ ] Task 7 时间类：`cal` 输出当月日历
+- [ ] Task 7 新增：`less`/`more`/`col`/`colcrt`/`colrm`/`lam`/`ul`/`look` 行为正确
+- [ ] Task 7 新增：`reset`/`tset` 终端复位
+- [ ] Task 8 网络：`wget`/`nc`/`telnet`/`ftp`/`tftp`/`host`/`dig`/`nslookup`/`traceroute`/`tracepath`/`whois` 行为正确
+- [ ] Task 9 其他：`bc`/`dc`/`locale`/`mcookie`/`logger`/`gettext`/`envsubst`/`getopt`/`test`/`[` 行为正确
+- [ ] Task 10 入口：`main.no` 注册所有新增命令路由
+- [ ] Task 10 帮助：`print-usage` 按分组列出新增命令
+- [ ] Task 10 构建：`no build notools/main.no` 成功产出二进制
+- [ ] Task 10 smoke：抽验每类至少 2 个新命令行为正确
+- [ ] Task 10 文档：`NOLANG_STDLIB_ISSUES.md` 新增「〇·八、2026-07-28 notools Unix 工具集扩展」段落
+- [ ] Task 10 验证：`no vet`、`make lsp`、`go test` 通过（仅 pre-existing 失败除外）
+- [x] 硬约束遵守：未自行设计 Nolang 语法；未修改与本次无关的 valid 代码；测试文件按项目规则放置并保留
+- [x] 平台隔离：Linux 特定命令在 macOS 输出 `unsupported on this platform` 并以退出码 1 退出，不 panic

@@ -1,0 +1,9 @@
+- [x] Task 1: src/builtin/net.go 创建完成，注册 net-listen/net-dial/net-accept/net-send/net-recv ForwardFunc
+- [x] Task 2: decl.go 添加 socket/bind/listen/accept/connect/send/recv/inet_pton 声明
+- [x] Task 3: call_stdlib.go 添加 net-listen/net-dial/net-accept/net-send/net-recv LLVM IR 代码生成
+- [x] Task 4: src/std/net/net.no 创建完成，包含 listener/conn 结构体和方法
+- [x] Task 5: docs/docs/std/overview.md 添加 net 模块文档
+- [x] `make no` 编译成功
+- [x] `no vet src/std/` 检查通过，无错误
+- [x] LLVM IR 验证：socket/bind/listen/accept/connect/send/recv/inet_pton 调用正确生成
+- [x] 代码风格与现有标准库模块保持一致

@@ -1,0 +1,24 @@
+- [x] `LetStatement.EmbedData []byte` 字段已添加到 `src/parser/ast.go`
+- [x] `parseAnnotationSimpleValue` 支持裸路径（IDENT 后跟 `/`/`.`/`-` 拼接为完整路径）
+- [x] `#{embed=...}` 注解正确附加到后续 `LetStatement`，不被误判为 FFI/平台键
+- [x] `processEmbeds` 在 transpiler 中被调用，遍历 program 读取 embed 文件填充 EmbedData
+- [x] embed 路径相对于包根目录（package.jsonc 目录）解析；绝对路径直接使用
+- [x] 文件不存在时编译报错信息清晰（含原始路径和解析后路径）
+- [x] LLVM 后端发出私有 `[N x i8]` 常量全局存储嵌入字节
+- [x] LLVM 后端发出 `%vec` 全局变量，len/cap=文件大小，data 指向常量数组首元素
+- [x] `emitGlobalHeapFree` 跳过 embed 变量，不 free 只读常量数据
+- [x] `generateMainFunction` 不对 embed 变量重复初始化
+- [x] LSP vet 校验 embed 注解附加到 `[]byte`/`[N]byte` 类型
+- [x] LSP vet 校验 embed 不与显式 Value 共存
+- [x] LSP vet 校验 embed 文件存在
+- [x] `syntax.md`（中文）包含「文件嵌入」小节，有语法说明和代码示例
+- [x] `syntax.md`（英文）包含「File Embedding」小节
+- [x] `nolang-syntax` SKILL 包含 embed 指令条目
+- [x] `parser_test.go` 包含 embed 注解解析测试（引号路径 + 裸路径）
+- [x] `transpiler_test.go` 包含 processEmbeds 测试（正常读取 + 文件不存在报错）
+- [x] 测试资源文件 `tests/embed-test-asset.txt` 已创建
+- [x] 端到端测试 `tests/embed.no` 验证嵌入数据的 len 和字节值正确
+- [x] `make no` 构建成功
+- [x] `make lsp` 构建成功
+- [x] `no vet` 对正确用法无报错，对错误用法报错
+- [x] 端到端测试运行通过

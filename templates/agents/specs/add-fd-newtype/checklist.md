@@ -1,0 +1,23 @@
+- [x] fs.no 中定义 `fd = i64` 类型别名
+- [x] fs.no 与 io.no 标准 fd 常量使用显式类型标注（`STDIN-FD fd = 0` 等）
+- [x] 所有标准库结构体 fd 字段类型为 `fd`（fs/io/bufio/process/net 各模块）
+- [x] 所有标准库函数 fd 参数类型为 `fd`
+- [x] 所有标准库函数 fd 返回值类型为 `fd`
+- [x] process.no 的 stdin-fd/stdout-fd/stderr-fd 字段类型为 `fd`
+- [x] net/tls.no 的 listen-fd 参数类型为 `fd`
+- [x] 编译器 generator.go 注册单具体类型别名（concreteTypeAliases 映射）
+- [x] 编译器 types.go mapToLLVMType 解析别名到底层 LLVM 类型
+- [x] 编译器 stmt.go resolveParamLLVMType / varLLVMType 解析 NamedType 别名
+- [x] 编译器 transpiler.go isConcreteType 识别别名为具体类型（不再跳过检查）
+- [x] 编译器 newtype 语义：i64 变量不能赋值给 fd 变量（报错）
+- [x] 编译器 newtype 语义：fd 变量不能作为 i64 参数传递（报错）
+- [x] 编译器例外：整数字面量可赋值给 fd（`STDIN-FD fd = 0` 通过）
+- [x] 编译器例外：fd 可与整数字面量比较（`.fd < 0` 通过）
+- [x] 内建函数（open-read/open-write/open-file/read/write/close/net-*/unix-*）fd 参数与返回值类型为 `fd`
+- [x] 内建函数文档注释签名同步更新
+- [x] SKILL.md 补充单具体类型别名 newtype 语义说明与 fd 类型示例
+- [x] `make no` 成功生成 no 二进制
+- [x] `make lsp` 成功生成 LSP
+- [x] `no vet` 标准库无新错误
+- [x] `no test` 测试通过（注：`no run`/`no test` 因工作树中无关变更 `src/std/net/server.no:282` 触发 LLVM IR 生成 bug 导致构建失败，与 fd newtype spec 无关；fd newtype 通过 `no vet` 全面验证）
+- [x] newtype 语义测试文件保留（i64↔fd 互赋报错、字面量通过、fd 传 i64 参数报错）

@@ -1,0 +1,30 @@
+# Checklist
+
+- [x] 新增 `src/build/llvm/dataflow.go`，含 `BasicBlock`/`FuncCFG`/`bitsetFact`/`bindFact` 类型与 `solveBitsetForward`/`solveBindForward`/`factAtPoint`/`classifyMoved`（11 单元测试全绿）
+- [x] `Generator` 新增 `curCFG` 字段；`emitLabel` 与 `br/cond_br/ret` 生成时同步维护 CFG 前驱/后继
+- [x] if/else、循环（含回边）、break/continue/return、ConditionalExpression 的 CFG 边全部正确挂接
+- [ ] MovedFact 前向数据流 `IN[B]=∩OUT[P]` 实现，回边参与不动点迭代至收敛
+- [ ] MovedFact transfer 规则正确：`out=x` 加 x、确定性重绑定移除旧加新、局部 move `b=a` 加 a
+- [ ] 每个 free 点按 Fact 三态分发：must-moved 静态跳过 / must-not-moved 静态 free / may-moved 运行时位图检查
+- [ ] may-moved 运行时位图作为 SSA 值流转：entry 初始化 0、move 块 `or (1<<idx)`、join 块 `phi` 合并各前驱（含循环回边前驱）
+- [ ] `emitHeapFree` 按目标块 Fact 三态分发，不再查 `movedVarBitset`/`movedBitmapBase`
+- [ ] `freeOldHeapValue` 按当前程序点 Fact 三态分发，不再查 `isMovedVar`
+- [ ] `generateIfExpression` 已删除 `savedOutBindState`/`thenOutBindState` 及合并循环，无手工快照代码
+- [ ] `OutBindFact` 数据流实现：相同绑定保留、不同绑定 meet 为 ⊤；⊤ 重绑定不清旧 bit 由数据流体现
+- [ ] `detectBranchMoveToOut` 函数及其调用已删除
+- [ ] `hasBranchMove`/`movedVarBitset`/`movedBitmapBase`/`bitmapCount`/`outBindState` 字段已删除
+- [ ] `markMovedVar`/`unmarkMovedVar`/`isMovedVar`/`emitSetMovedBitIR`/`emitClearMovedBitIR` 已删除或被数据流+SSA 位图取代
+- [ ] InitFact（retInit）数据流统一：`emitSetRetInitBit` 写入 transfer + SSA 位图，`emitRetInitZeroFill` 三态分发，`retInitBitmapVar` 单 alloca 已删除
+- [ ] 循环内条件 move 正确：迭代 0 次 free、命中 move 跳过 free，无 double-free、无泄漏、无跨迭代污染
+- [ ] break/continue/return 内含 move 时，Fact 沿 CFG 边正确流转到汇合点
+- [ ] 嵌套 if+循环+early return + move 场景正确
+- [ ] `generateFunctionDefinition` 编排为：函数体生成(含CFG) → 数据流求解 → 按 Fact 回填 free/zero-fill IR
+- [ ] `tests/mem-safety/cfg-dataflow-if-branch-move.no` 通过
+- [ ] `tests/mem-safety/cfg-dataflow-loop-move.no` 通过（0 次/命中/未命中三场景）
+- [ ] `tests/mem-safety/cfg-dataflow-break-move.no` 通过
+- [ ] `tests/mem-safety/cfg-dataflow-nested.no` 通过
+- [ ] 全量 `tests/mem-safety/*.no` 退出码 0，`leaks` 基线不退化
+- [ ] `tests/slice1.no tests/struct.no tests/vec.no tests/move.no` 回归通过
+- [ ] `cd src/std && ../../bin/no vet` 通过
+- [ ] `cd src && go test ./build/llvm/... ./parser/... ./fmt/...` 通过
+- [ ] nolang-memory skill 文档 move 追踪机制章节已同步更新

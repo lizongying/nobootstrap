@@ -1,0 +1,35 @@
+- [ ] `tls.no` 中所有 `io.errln(...)` 调试日志已替换为受 `NOLANG_TLS_DEBUG` 控制
+- [ ] `server.no` 中 `https-server-conn` 相关 `io.errln(...)` 已清理
+- [ ] 未设置 `NOLANG_TLS_DEBUG` 时 TLS/HTTPS 通信不输出调试日志
+- [ ] 设置 `NOLANG_TLS_DEBUG=1` 时 TLS/HTTPS 通信输出调试日志
+- [ ] `https-server-conn` 提供 `write-error` 方法
+- [ ] `https-server-conn` 提供 `write-redirect` 方法
+- [ ] `https-server-conn` 提供 `get-cookie` 方法
+- [ ] `https-server-conn` 提供 `get-signed-cookie` 方法
+- [ ] `https-server-conn` 提供 `verify-basic-auth` 方法
+- [ ] `https-server-conn` 提供 `set-signed-cookie` 方法
+- [ ] 提供 `https-do` 函数（强制 TLS）
+- [ ] 提供 `https-do-req` 函数（强制 TLS）
+- [ ] 提供 `https-get` 函数
+- [ ] 提供 `https-post` 函数
+- [ ] 提供 `https-put` 函数
+- [ ] 提供 `https-delete` 函数
+- [ ] 提供 `https-patch` 函数
+- [ ] `https-*` 函数对非 `https://` URL 返回 nil
+- [ ] 提供 `tls-load-cert-from-file` 函数
+- [ ] 提供 `tls-load-key-from-file` 函数
+- [ ] 提供 `tls-server-init-with-cert` 函数
+- [ ] 支持 DER 格式证书加载
+- [ ] 支持 PEM 格式证书加载
+- [ ] 支持 PEM 格式 RSA 私钥加载
+- [ ] `docs/docs/std/overview.md` 已更新 `net/tls` 章节
+- [ ] `docs/docs/std/overview.md` 已更新 `net/server` HTTPS 方法列表
+- [ ] `docs/docs/std/overview.md` 已更新 `net/http` HTTPS 便捷函数
+- [ ] `docs/docs/std/overview.md` 已更新 `crypto/x509` PEM 解析函数
+- [ ] `tests/https-server.no` 已扩展覆盖对等方法
+- [ ] `tests/https-server.no` 已扩展覆盖 HTTPS 客户端显式 API
+- [ ] `tests/https-server.no` 已扩展覆盖自定义证书加载
+- [ ] `tests/https-server.no` 已扩展覆盖 `NOLANG_TLS_DEBUG` 控制
+- [ ] `make no` 编译成功
+- [ ] `no vet src/std/` 无错误
+- [ ] `no test tests/https-server.no` 通过

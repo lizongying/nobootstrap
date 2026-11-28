@@ -1,0 +1,19 @@
+- [ ] segfault 已复现：`bin/no run tests/mem-safety/async-shared-race.no` 触发 segfault（退出码非 0）
+- [ ] 根因已确认：数据竞争（调用端与异步任务共享 `shared` 的 data 指针），非 coro 机制 bug
+- [ ] IR 分析确认：`prepareAsyncCall` 生成的参数打包代码直接存源变量指针，无深拷贝
+- [ ] `prepareAsyncCall` 已修改：堆拥有型别 Identifier 参数执行深拷贝
+- [ ] 深拷贝使用 `allocForCoro`（coro 上下文 malloc，同步上下文 alloca）+ `emitDeepClone`
+- [ ] 纯量参数（i64/f64/bool）不深拷贝，保持现有行为
+- [ ] 非 Identifier 参数（字面量/表达式）不深拷贝，保持现有行为
+- [ ] `make no` 构建成功
+- [ ] `bin/no run tests/mem-safety/async-shared-race.no` 输出合法整数（999 或 100），无 segfault，退出码 0
+- [ ] `bin/no run tests/mem-safety/async-module-awy.no` 通过无回归
+- [ ] `bin/no run tests/mem-safety/async-str-result.no` 输出预期值（hello from async 等）
+- [ ] `bin/no run tests/mem-safety/async-str-stress.no` 循环 100 次无 segfault
+- [ ] `bin/no run tests/mem-safety/async-alloca-escape.no` 无回归
+- [ ] 遍历 `tests/mem-safety/*.no` 全部无新 segfault 或编译错误
+- [ ] `bin/no vet` 无新错误
+- [ ] `make lsp` 构建成功
+- [ ] 未使用 ffi
+- [ ] 未使用 `as` 关键字（除 ffi 外）
+- [ ] 仅修改必要代码（`prepareAsyncCall` 参数打包逻辑）

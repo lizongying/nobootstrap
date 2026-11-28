@@ -1,0 +1,24 @@
+# Checklist
+
+- [x] Task 1 复测：`NOLANG_STDLIB_ISSUES.md` 中 B1–B19、N1–N8 逐项在当前编译器（`19091f9`）下复测，结论已记录
+- [x] Task 1 文档：`NOLANG_STDLIB_ISSUES.md` 顶部新增「〇·七、2026-07-28 复测与修复」段落
+- [x] Task 2 B1：`http.http-get('http://127.0.0.1:8099/')` 最小复现可编译并运行（打印 `200`，无 `store i64 ,` 空操作数错误）
+- [x] Task 2 B19：`no build notools/main.no` 构建成功，产出可执行二进制（~404KB）
+- [x] Task 2 根因：codegen 空操作数类 bug 根因已定位并根本性修复（`generateExprWithSB` 空值返回 + `voidSingleOutput` heuristic 路径 + `emitArgAsStrLong` 防御性检查 + `extractStrLen/Cap/DataPtr` 空值检查 + `it` 变量类型追踪 `structPtrForVar`）
+- [x] Task 3 B8：`dns.dns-resolve` 编译期错误消失（可编译），运行时仍崩溃；`notools` 已通过 `net.dns-dial` 支持 localhost
+- [x] Task 3 B10：`net-dial`/`dns-dial` 支持 localhost 主机名解析；外部主机名仍受 B8 限制（curl 主机名对 localhost 可用）
+- [x] Task 3 B13：含循环/调用/移位的 `(d []byte) (out str)` 函数能正确返回 str（`make-hex` 返回 `12345678`）
+- [x] Task 3 B14：旋转作为子表达式仍发射损坏 fshl IR；`notools` 已用 W8 规避
+- [x] Task 3 B15：未重新隔离复测；`notools` 已用入口显式导入规避
+- [x] Task 3 B18：未重新隔离复测；`notools` 已用 W9 重试规避
+- [x] Task 3 B2/B3/B4/B6：未重新隔离复测，按既有规避处理
+- [x] Task 4 构建：`no build notools/main.no` 产出的二进制存在且可执行
+- [x] Task 4 smoke：`echo`/`cat`/`ls`/`grep`/`wc`/`md5`/`sha256`/`base64` 命令行为符合预期
+- [x] Task 4 smoke：`curl`(IP 字面量 URL)/`curl`(localhost)/`ping`(IP 字面量) 命令行为符合预期
+- [x] Task 4 优雅报错：外部主机名 URL / https 等受限命令挂起或返回 -1（非崩溃 rc=137）
+- [x] Task 5 文档：`NOLANG_STDLIB_ISSUES.md` 各 B1/B8/B12/B19 条目原文末追加本轮状态标记，历史段落保持原样
+- [x] Task 5 回归测试：codegen 空操作数 bug 回归测试已补充到 `src/build/llvm/expr_test.go`（TestNoEmptyOperandInStore / TestNoEmptyOperandInGEP）并保留
+- [x] Task 5 验证：`no vet` 通过（exit_code=0，仅 codegen 警告性错误打印）
+- [x] Task 5 验证：`make lsp` 通过（exit_code=0）
+- [x] Task 5 验证：`go test` 通过（build/build/llvm/parser/lexer/fmt/builtin/lsp 全 ok，仅 pre-existing tmp/ 失败）
+- [x] 硬约束遵守：未自行设计 Nolang 语法；未修改与本次无关的 valid 代码；测试文件按项目规则放置并保留

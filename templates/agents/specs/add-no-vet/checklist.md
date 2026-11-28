@@ -1,0 +1,7 @@
+- [x] `src/build/builder.go` 新增 `VetFile` 函數，執行解析+編譯但不產生 LLVM 產物
+- [x] `src/cmd/no/main.go` 新增 `vetCommand` 函數
+- [x] `main()` switch 中加入 `case "vet"`
+- [x] `printUsage()` 中加入 `no vet` 說明段落
+- [x] `make no` 編譯通過
+- [x] `no vet` 對正確語法檔案返回 exit code 0
+- [x] `no vet` 對錯誤語法檔案返回 exit code 1 並輸出錯誤

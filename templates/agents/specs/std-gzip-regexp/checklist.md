@@ -1,0 +1,9 @@
+- [x] Task 1: 已研究现有 builtin 模式，理解 ForwardFunc 注册和调用机制
+- [x] Task 2: src/builtin/gzip.go 创建完成，包含 gzip-compress 和 gzip-decompress ForwardFunc
+- [x] Task 3: src/builtin/regexp.go 创建完成，包含 regexp-match、regexp-find ForwardFunc
+- [x] Task 4: src/std/archive/gzip.no 创建完成，包含 build-in 声明和用法示例
+- [x] Task 5: src/std/regexp.no 创建完成，包含 build-in 声明和用法示例
+- [x] `make no` 编译成功
+- [x] `no vet src/std/` 检查通过，无错误
+- [x] `go test ./...` 全部测试通过
+- [x] 代码风格与现有标准库模块保持一致

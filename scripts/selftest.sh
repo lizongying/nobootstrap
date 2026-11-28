@@ -1,0 +1,62 @@
+#!/bin/sh
+# End-to-end smoke test for nobootstrap. No network, no compiler required.
+# If NO_BIN points to a working `no` binary, the generated project is run too.
+
+set -eu
+
+SRC=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/nobootstrap-test.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+ok() { printf '  ok  %s\n' "$*"; }
+
+BOOT="$SRC/bootstrap.sh"
+EXTRA='--no-verify'
+
+cd "$WORK"
+sh "$BOOT" --src="$SRC" $EXTRA demo-app >/dev/null 2>&1 || fail 'bootstrap exited non-zero'
+
+ROOT="$WORK/demo-app"
+for f in AGENTS.md README.md workspace.noml .gitignore \
+         .agents/skills/nolang-app/SKILL.md .agents/rules/nolang-red-lines.md \
+         scripts/sync-agents.sh \
+         demo-app/main.no demo-app/lib.no demo-app/package.noml \
+         demo-app/src/utils.no demo-app/tests/test.no; do
+    [ -f "$ROOT/$f" ] || fail "missing $f"
+done
+ok 'generated files'
+
+WS=$(cat "$ROOT/workspace.noml")
+case "$WS" in *"demo-app: './demo-app'"*) ;; *) fail "bad workspace.noml: $WS" ;; esac
+ok 'workspace.noml registers same-named package'
+
+AG=$(cat "$ROOT/AGENTS.md")
+case "$AG" in *'nolang-app'*'demo-app'*) ;; *) fail 'AGENTS.md not project-aware' ;; esac
+ok 'AGENTS.md generated'
+
+sh "$ROOT/scripts/sync-agents.sh" --root="$ROOT" --check >/dev/null 2>&1 \
+    || fail 'agent links are not synced'
+ok 'all tool directories link into .agents'
+
+# --force must be idempotent.
+sh "$BOOT" --src="$SRC" $EXTRA --force demo-app >/dev/null 2>&1 || fail '--force bootstrap failed'
+sh "$ROOT/scripts/sync-agents.sh" --root="$ROOT" --check >/dev/null 2>&1 || fail 'links broken after --force'
+ok '--force is idempotent'
+
+# --here scaffold in an existing directory.
+mkdir -p "$WORK/inplace"
+cd "$WORK/inplace"
+sh "$BOOT" --src="$SRC" $EXTRA --here >/dev/null 2>&1 || fail '--here bootstrap failed'
+[ -f "$WORK/inplace/inplace/main.no" ] || fail '--here did not create same-named package'
+sh "$WORK/inplace/scripts/sync-agents.sh" --root="$WORK/inplace" --check >/dev/null 2>&1 \
+    || fail '--here links broken'
+ok '--here scaffolds the current directory'
+
+if [ -n "${NO_BIN:-}" ] && [ -x "$NO_BIN" ]; then
+    OUT=$("$NO_BIN" run "$ROOT/demo-app" 2>&1) || fail "no run failed: $OUT"
+    case "$OUT" in *'Hello, demo-app'*) ;; *) fail "unexpected run output: $OUT" ;; esac
+    ok 'generated project compiles and runs with no'
+fi
+
+printf 'PASS: nobootstrap selftest\n'

@@ -1,0 +1,27 @@
+- [x] hashmap-str-tmpl.remove 设 occ[idx]=2（墓碑），不清理 keys/vals
+- [x] hashmap-str-tmpl.get 探测循环条件为 occ != 0，跳过墓碑
+- [x] hashmap-str-tmpl.put 记录首个墓碑并优先复用，复用时释放旧堆值
+- [x] hashmap-str-tmpl.init 移除 .vals[i] = 0
+- [x] hashmap-str-tmpl.clear 移除 .vals[i] = 0，仅设 occ=0 和 size=0
+- [x] hashmap-int-tmpl.remove 设 occ[idx]=2，不清理 keys/vals
+- [x] hashmap-int-tmpl.get 探测循环条件为 occ != 0
+- [x] hashmap-int-tmpl.put 记录墓碑并优先复用
+- [x] hashmap-int-tmpl.init 移除 .vals[i] = 0
+- [x] hashmap-int-tmpl.clear 移除 .vals[i] = 0
+- [x] hashmap-bool-tmpl.remove 设 occ[idx]=2，不清理 keys/vals
+- [x] hashmap-bool-tmpl.put occ==2 时视为可复用
+- [x] hashmap-bool-tmpl.init 移除 .vals[i] = 0
+- [x] hashmap-bool-tmpl.clear 移除 .vals[i] = 0
+- [x] 墓碑探测链测试通过（remove B 后 get C 成功）
+- [x] 墓碑复用测试通过（put 复用墓碑槽位，旧值释放）
+- [x] 容器类型值测试通过（m [str]str 可正常 put/get/remove，无 double-free）
+- [x] expr.go generateAssignExpression 的 IndexExpression 分支：内联数组元素赋值时对堆类型调用 emitDeepClone
+- [x] expr.go generateStructFieldIndexAssign 的内联数组分支：同样对堆类型调用 emitDeepClone（一致性）
+- [x] 深拷贝前对槽位旧值执行 emitElementFree（带 len==0 守卫）
+- [x] stmt.go MapType 声明路径在 init() 前 store zeroinitializer，避免 vals[i].len 含栈垃圾
+- [x] minimal-str-map2.no（m [str]str 仅 put）不再 double-free
+- [x] map-tombstone.no test-str-values 通过完整 put/get/remove 流程
+- [x] mem-safety/map-key-leak.no 无回归
+- [x] make no 编译成功
+- [x] ./bin/no vet src/std 无新增错误
+- [x] mem-safety 测试套件无回归

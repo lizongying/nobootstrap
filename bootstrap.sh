@@ -1,0 +1,376 @@
+#!/bin/sh
+# nobootstrap — generate a Nolang workspace project in one step.
+#
+# Usage:
+#   sh bootstrap.sh myapp                 # create ./myapp/ workspace (default)
+#   sh bootstrap.sh --here myapp          # scaffold the current directory
+#   sh bootstrap.sh --with-no myapp       # also install the `no` compiler
+#
+# Environment:
+#   NO_BOOTSTRAP_SRC      local checkout of nobootstrap (skips download)
+#   NO_BOOTSTRAP_REPO     GitHub repo, default lizongying/nobootstrap
+#   NO_BOOTSTRAP_BRANCH   branch/tag, default main
+#   NO_BIN                path to an existing `no` binary (used for verification)
+
+set -eu
+
+BOOTSTRAP_VERSION='0.1.0'
+REPO="${NO_BOOTSTRAP_REPO:-lizongying/nobootstrap}"
+BRANCH="${NO_BOOTSTRAP_BRANCH:-main}"
+NOLANG_REPO='lizongying/nolang'
+NO_INSTALL_URL="https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh"
+
+HERE=0
+FORCE=0
+WITH_NO=0
+VERIFY=1
+PROJECT_NAME=''
+SRC_DIR="${NO_BOOTSTRAP_SRC:-}"
+TMP_ROOT=''
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'bootstrap: %s\n' "$*" >&2; exit 1; }
+cleanup() { [ -n "$TMP_ROOT" ] && [ -d "$TMP_ROOT" ] && rm -rf "$TMP_ROOT"; return 0; }
+trap cleanup EXIT HUP INT TERM
+
+usage() {
+    cat <<'EOF'
+nobootstrap — Nolang workspace generator
+
+Usage:
+  sh bootstrap.sh [OPTIONS] [NAME]
+
+  NAME                 project name (letters, digits, '_' and '-' only)
+                       default: basename of the current directory
+
+Options:
+  --here               scaffold the current directory instead of ./NAME/
+  --force              overwrite generated files in a non-empty directory
+  --with-no            install/refresh the `no` compiler via the official installer
+  --no-verify          do not run `no run` on the generated project
+  --src=DIR            use a local nobootstrap checkout (no download)
+  --agents-source=DIR  replace the vendored .agents tree with DIR
+  -h, --help           show this help
+  -V, --version        show version
+
+Result (NAME=myapp):
+  myapp/                 workspace root
+  ├── AGENTS.md          agent guide for this workspace
+  ├── workspace.noml     registers `myapp: './myapp'`
+  ├── .agents/           canonical rules / skills / plans / specs
+  ├── .cursor/ ...       symlinks back into .agents/ (same for other tools)
+  ├── README.md
+  └── myapp/             same-named package
+      ├── main.no
+      ├── lib.no
+      ├── package.noml
+      ├── src/utils.no
+      └── tests/test.no
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        -V|--version) say "$BOOTSTRAP_VERSION"; exit 0 ;;
+        --here) HERE=1; shift ;;
+        --force) FORCE=1; shift ;;
+        --with-no) WITH_NO=1; shift ;;
+        --no-verify) VERIFY=0; shift ;;
+        --src) [ "$#" -ge 2 ] || die '--src needs a directory'; SRC_DIR="$2"; shift 2 ;;
+        --src=*) SRC_DIR="${1#*=}"; shift ;;
+        --agents-source) [ "$#" -ge 2 ] || die '--agents-source needs a directory'; AGENTS_SOURCE="$2"; shift 2 ;;
+        --agents-source=*) AGENTS_SOURCE="${1#*=}"; shift ;;
+        --) shift; break ;;
+        -*) die "unknown option: $1" ;;
+        *) [ -z "$PROJECT_NAME" ] || die "too many arguments: $1"; PROJECT_NAME="$1"; shift ;;
+    esac
+done
+
+# ── locate source tree (templates live next to bootstrap.sh) ───────────────
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -z "$SRC_DIR" ] && [ -d "$SCRIPT_DIR/templates/agents" ]; then
+    SRC_DIR="$SCRIPT_DIR"
+fi
+if [ -z "$SRC_DIR" ]; then
+    command -v curl >/dev/null 2>&1 || die 'curl is required to download nobootstrap'
+    command -v tar >/dev/null 2>&1 || die 'tar is required to unpack nobootstrap'
+    TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/nobootstrap.XXXXXX") || die 'cannot create temp dir'
+    ARCHIVE="$TMP_ROOT/src.tar.gz"
+    say "→ downloading nobootstrap (${REPO}@${BRANCH})"
+    curl -fsSL --retry 3 --connect-timeout 20 --max-time 3600 \
+        -o "$ARCHIVE" "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" \
+        || die "cannot download ${REPO}"
+    tar -xzf "$ARCHIVE" -C "$TMP_ROOT" || die 'cannot unpack nobootstrap'
+    SRC_DIR=$(find "$TMP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'nobootstrap-*' | head -n 1)
+    [ -n "$SRC_DIR" ] || die 'archive does not contain a nobootstrap directory'
+fi
+[ -f "$SRC_DIR/bootstrap.sh" ] || die "not a nobootstrap checkout: $SRC_DIR"
+[ -d "$SRC_DIR/templates/agents" ] || die "missing templates/agents in $SRC_DIR"
+[ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
+
+# ── project name / target directory ────────────────────────────────────────
+if [ -z "$PROJECT_NAME" ]; then
+    PROJECT_NAME=$(basename "$PWD")
+fi
+case "$PROJECT_NAME" in
+    ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]*)
+        die "invalid project name '$PROJECT_NAME' (use letters, digits, '_' or '-')" ;;
+esac
+case "$PROJECT_NAME" in
+    -*) die "project name cannot start with '-'" ;;
+esac
+
+if [ "$HERE" -eq 1 ]; then
+    ROOT="$PWD"
+else
+    ROOT="$PWD/$PROJECT_NAME"
+fi
+
+if [ -e "$ROOT" ]; then
+    # An empty target directory is fine; a populated one needs --force.
+    if [ -d "$ROOT" ]; then
+        NONEMPTY=$(find "$ROOT" -mindepth 1 -maxdepth 1 -print 2>/dev/null | head -n 1)
+        if [ -n "$NONEMPTY" ] && [ "$FORCE" -ne 1 ]; then
+            die "$ROOT is not empty (use --force to scaffold anyway)"
+        fi
+    else
+        die "$ROOT exists and is not a directory"
+    fi
+fi
+
+say "→ workspace: $ROOT"
+mkdir -p "$ROOT"
+
+# ── .agents (canonical source) ─────────────────────────────────────────────
+AGENTS_DIR="$ROOT/.agents"
+mkdir -p "$AGENTS_DIR"
+if [ -n "${AGENTS_SOURCE:-}" ]; then
+    [ -d "$AGENTS_SOURCE" ] || die "agents source not found: $AGENTS_SOURCE"
+    rsync -a --exclude '__pycache__' --exclude '*.pyc' "$AGENTS_SOURCE/" "$AGENTS_DIR/" 2>/dev/null \
+        || cp -R "$AGENTS_SOURCE/." "$AGENTS_DIR/"
+else
+    cp -R "$SRC_DIR/templates/agents/." "$AGENTS_DIR/"
+fi
+mkdir -p "$AGENTS_DIR/plans" "$AGENTS_DIR/rules" "$AGENTS_DIR/skills" "$AGENTS_DIR/specs"
+
+# ── workspace docs ─────────────────────────────────────────────────────────
+cat > "$ROOT/AGENTS.md" <<EOF
+# Agent 指南 — ${PROJECT_NAME}
+
+本文件面向 AI 编码代理：说明本工作区的结构与约定。动手前先按下面的路由读取
+\`.agents/skills/\` 中对应 skill，再开始写代码。
+
+> 本工作区由 [nobootstrap](https://github.com/lizongying/nobootstrap) 生成。
+> \`.agents/\` 是唯一权威来源；其余工具目录通过软链接指向它，不要直接修改链接里的内容。
+
+## 1. 目录结构
+
+| 路径 | 职责 |
+| --- | --- |
+| \`workspace.noml\` | 工作区根定义，登记各包路径 |
+| \`${PROJECT_NAME}/\` | 同名 Nolang 包：\`main.no\` 入口、\`lib.no\` 导出、\`src/\`、\`tests/\` |
+| \`.agents/rules/\` | 项目红线与通用规则 |
+| \`.agents/skills/\` | 语言 / 编译器深度知识（按需加载） |
+| \`.agents/plans/\` \`.agents/specs/\` | AI 实施计划与需求 / 技术规格落盘 |
+| \`scripts/sync-agents.sh\` | 把 \`.agents/\` 同步到各工具目录（幂等） |
+
+## 2. 常用命令
+
+\`\`\`sh
+no run ${PROJECT_NAME}              # 构建并运行同名包
+no build ${PROJECT_NAME}            # 只构建
+no test ${PROJECT_NAME}/tests       # 运行测试
+no fmt -w ${PROJECT_NAME}           # 格式化 .no / .noml
+sh scripts/sync-agents.sh           # 重新同步 .agents 软链接
+\`\`\`
+
+未安装编译器时：\`curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh\`
+
+## 3. Agent Skills 路由
+
+| skill | 何时用 |
+| --- | --- |
+| \`nolang-app\` | 写 / 改 \`${PROJECT_NAME}/**/*.no\` 业务代码、std API、包 / workspace、FFI、并发 |
+| \`nolang-core\` | 语言语义 / 语法 / std 签名查询，以及代码评审；由角色 skill 依赖 |
+| \`nolang-compiler\` | 仅当本工作区同时维护 \`no\` 编译器源码（\`src/**/*.go\`）时加载 |
+
+优先级：实测 > \`AGENTS.md\` > \`.agents/rules/\` > 角色 skill > \`nolang-core\`。
+单次加载正文上限 1200 行：先看 \`SKILL.md\` 路由，再按需读取子模块，不要整目录硬读。
+
+## 4. 约定
+
+- \`;\` 是**行注释**，不是语句分隔符；每条语句独占一行。
+- Nolang 切片写作 \`[]T\`，数组写作 \`[N]T\`。
+- \`no fmt\` 是 \`.no\` 与 \`.noml\` 风格的唯一权威；4 空格缩进。
+- 新增 \`.no\` 文件放在 \`${PROJECT_NAME}/src/\`；入口保持在 \`${PROJECT_NAME}/main.no\`。
+EOF
+
+cat > "$ROOT/workspace.noml" <<EOF
+{
+  ${PROJECT_NAME}: './${PROJECT_NAME}'
+}
+EOF
+
+cat > "$ROOT/.gitignore" <<'EOF'
+# Build output
+dist/
+bin/
+*.ll
+*.wasm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.sw[ponm]
+*~
+
+# Tool-specific views of .agents (regenerate with scripts/sync-agents.sh)
+.cursor/
+.workbuddy/
+.workbuddy-ai/
+.catpaw/
+.trae/
+.trae-cn/
+.qoder/
+.mimocode/
+.deveco/
+.cline/
+.codex/
+
+# Local agent notes
+.agents/plans/
+.agents/specs/
+EOF
+
+cat > "$ROOT/README.md" <<EOF
+# ${PROJECT_NAME}
+
+由 [nobootstrap](https://github.com/lizongying/nobootstrap) 生成的 Nolang 工作区。
+
+## 结构
+
+\`\`\`
+${PROJECT_NAME}/
+├── AGENTS.md          # AI agent 指南
+├── workspace.noml     # 登记同名包
+├── .agents/           # rules / skills / plans / specs（唯一权威）
+├── scripts/
+│   └── sync-agents.sh # 同步 .agents 到各工具目录
+└── ${PROJECT_NAME}/   # 同名包
+    ├── main.no
+    ├── lib.no
+    ├── package.noml
+    ├── src/utils.no
+    └── tests/test.no
+\`\`\`
+
+## 快速开始
+
+\`\`\`sh
+no run ${PROJECT_NAME}
+# 输出: Hello, ${PROJECT_NAME}
+\`\`\`
+
+若尚无 \`no\` 编译器：
+
+\`\`\`sh
+curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh
+\`\`\`
+
+## 同步 Agent 配置
+
+\`\`\`sh
+sh scripts/sync-agents.sh        # 创建/修复工具目录中的软链接
+sh scripts/sync-agents.sh --check # 只检查，不修改
+\`\`\`
+
+更新 \`.agents/\` 内容后重新运行即可；详见 \`AGENTS.md\`。
+EOF
+
+mkdir -p "$ROOT/scripts"
+cp "$SRC_DIR/scripts/sync-agents.sh" "$ROOT/scripts/sync-agents.sh"
+chmod 755 "$ROOT/scripts/sync-agents.sh"
+
+# ── same-named package ─────────────────────────────────────────────────────
+PKG="$ROOT/$PROJECT_NAME"
+mkdir -p "$PKG/src" "$PKG/tests"
+
+cat > "$PKG/package.noml" <<EOF
+; Package manifest — https://github.com/${NOLANG_REPO}
+{
+  name: '${PROJECT_NAME}'
+  description: ''
+  keywords: []
+  author: ''
+  email: ''
+  organization: ''
+  repository: ''
+  homepage: ''
+  license: ''
+  dependencies: []
+  compiler: {
+    version: 'latest'
+  }
+  category: ''
+  ignore: []
+}
+EOF
+
+cat > "$PKG/main.no" <<EOF
+; Entry point of ${PROJECT_NAME}
+name = '${PROJECT_NAME}'
+print('Hello, ' - name)
+EOF
+
+cat > "$PKG/lib.no" <<'EOF'
+; Export declarations
+@ /src/utils.greet greet
+EOF
+
+cat > "$PKG/src/utils.no" <<'EOF'
+; Example module
+greet = (name str) {
+    print('Hello, ' - name)
+}
+EOF
+
+cat > "$PKG/tests/test.no" <<'EOF'
+; Test example
+; test-greet = () {
+;     print('test passed')
+; }
+EOF
+
+# ── agent-directory symlinks ───────────────────────────────────────────────
+sh "$ROOT/scripts/sync-agents.sh" --root="$ROOT" >/dev/null
+
+# ── optional compiler install ──────────────────────────────────────────────
+if [ "$WITH_NO" -eq 1 ]; then
+    command -v curl >/dev/null 2>&1 || die 'curl is required to install the no compiler'
+    [ -n "$TMP_ROOT" ] || TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/nobootstrap.XXXXXX") || die 'cannot create temp dir'
+    say "→ installing the no compiler from ${NOLANG_REPO}"
+    curl -fsSL --retry 3 --connect-timeout 20 --max-time 3600 -o "$TMP_ROOT/no-install.sh" \
+        "$NO_INSTALL_URL" || die 'cannot download the no installer'
+    NO_INSTALL_DIR="${NO_INSTALL_DIR:-$HOME/.local/bin}" sh "$TMP_ROOT/no-install.sh" \
+        || die 'no compiler installation failed'
+fi
+
+# ── verify ─────────────────────────────────────────────────────────────────
+NO="${NO_BIN:-}"
+if [ -z "$NO" ] && command -v no >/dev/null 2>&1; then
+    NO=$(command -v no)
+fi
+if [ "$VERIFY" -eq 1 ] && [ -n "$NO" ] && [ -x "$NO" ]; then
+    say "→ verifying with $NO"
+    OUT=$("$NO" run "$PKG" 2>&1) || die "generated project failed to run: $OUT"
+    say "  $OUT"
+fi
+
+say "✓ created $ROOT"
+say ''
+say 'Next:'
+say "  cd $ROOT"
+say "  no run $PROJECT_NAME"

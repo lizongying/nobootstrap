@@ -1,0 +1,18 @@
+- [x] Generator 新增语句级临时堆对象列表字段，generateStatement 入口清空
+- [x] generateStrConcat/generateStrRepeat/generateSprintf 等临时 %str-long* 结果注册到语句级临时列表
+- [x] generateStatement 返回前释放语句级临时堆对象的 data buffer
+- [x] 区分可释放临时（malloc 产生）与不可释放（字面量 %str-longlit.*）
+- [x] 临时结果绑定变量时不重复注册（由 heapVars 管理）
+- [x] str-concat-leak.no 循环 1000 次无累积泄漏
+- [x] loop-temp-leak.no、reassign-leak.no 等已通过测试不回归
+- [x] allocForCoro 始终用 malloc（移除 coroInAsyncFunc 分支）
+- [x] awy 取回结果后 free task 的 args/result 堆内存
+- [x] 函数返回前清理未 awy 的本地 task
+- [x] async-alloca-escape.no 正常运行无 UAF
+- [x] async-module-awy.no、async-str-result.no、async-str-stress.no、async-shared-race.no 不回归
+- [x] tests/mem-safety/*.no 全部通过
+- [x] `bin/no vet` 无新错误
+- [x] `cd src && go test ./build/llvm/... ./parser/... ./lexer/...` 通过
+- [x] `make lsp` 构建成功
+- [x] 性能验证：代表性测试无明显回退
+- [x] `tests/run-test.sh` 标准库对比测试无新差异

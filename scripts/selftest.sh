@@ -21,15 +21,40 @@ ROOT="$WORK/demo-app"
 for f in AGENTS.md README.md workspace.noml .gitignore \
          .agents/skills/nolang-app/SKILL.md .agents/rules/nolang-red-lines.md \
          scripts/sync-agents.sh \
+         .github/actions/setup-nolang/action.yml \
+         .github/workflows/test.yml .github/workflows/release.yml \
          demo-app/main.no demo-app/lib.no demo-app/package.noml \
          demo-app/src/utils.no demo-app/tests/test.no; do
     [ -f "$ROOT/$f" ] || fail "missing $f"
 done
 ok 'generated files'
 
+grep -q 'Build demo-app' "$ROOT/.github/workflows/test.yml" \
+    || fail 'CI test.yml not rendered with project name'
+grep -q 'entry: demo-app' "$ROOT/.github/workflows/release.yml" \
+    || fail 'CI release.yml not rendered with project name'
+if grep -R '__PROJECT__' "$ROOT/.github" >/dev/null 2>&1; then
+    fail 'unrendered __PROJECT__ placeholder in generated CI'
+fi
+ok 'CI workflows rendered with project name'
+
+grep -F -q 'no pack -o dist/demo-app-ast.zip' "$ROOT/.github/workflows/test.yml" \
+    || fail 'CI test.yml does not pack ast.zip'
+grep -F -q 'actions/upload-artifact' "$ROOT/.github/workflows/test.yml" \
+    || fail 'CI test.yml does not upload executable / ast.zip'
+grep -F -q "pack: 'true'" "$ROOT/.github/workflows/release.yml" \
+    || fail 'CI release.yml does not enable AST packaging'
+grep -F -q 'actions/upload-artifact' "$ROOT/.github/workflows/release.yml" \
+    || fail 'CI release.yml does not upload release assets'
+ok 'CI uploads executable and ast.zip'
+
 WS=$(cat "$ROOT/workspace.noml")
 case "$WS" in *"demo-app: './demo-app'"*) ;; *) fail "bad workspace.noml: $WS" ;; esac
 ok 'workspace.noml registers same-named package'
+
+PN=$(cat "$ROOT/demo-app/package.noml")
+case "$PN" in *"version: 'latest'"*) ;; *) fail "package.noml does not default compiler.version to latest" ;; esac
+ok 'package.noml defaults compiler.version to latest'
 
 AG=$(cat "$ROOT/AGENTS.md")
 case "$AG" in *'nolang-app'*'demo-app'*) ;; *) fail 'AGENTS.md not project-aware' ;; esac

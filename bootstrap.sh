@@ -59,6 +59,7 @@ Result (NAME=myapp):
   ├── workspace.noml     registers `myapp: './myapp'`
   ├── .agents/           canonical rules / skills / plans / specs
   ├── .cursor/ ...       symlinks back into .agents/ (same for other tools)
+  ├── .github/           setup-nolang action + test / release workflows
   ├── README.md
   └── myapp/             same-named package
       ├── main.no
@@ -107,6 +108,7 @@ if [ -z "$SRC_DIR" ]; then
 fi
 [ -f "$SRC_DIR/bootstrap.sh" ] || die "not a nobootstrap checkout: $SRC_DIR"
 [ -d "$SRC_DIR/templates/agents" ] || die "missing templates/agents in $SRC_DIR"
+[ -d "$SRC_DIR/templates/github" ] || die "missing templates/github in $SRC_DIR"
 [ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
 
 # ── project name / target directory ────────────────────────────────────────
@@ -174,6 +176,7 @@ cat > "$ROOT/AGENTS.md" <<EOF
 | \`.agents/skills/\` | 语言 / 编译器深度知识（按需加载） |
 | \`.agents/plans/\` \`.agents/specs/\` | AI 实施计划与需求 / 技术规格落盘 |
 | \`scripts/sync-agents.sh\` | 把 \`.agents/\` 同步到各工具目录（幂等） |
+| \`.github/workflows/\` | CI：push / PR 自检（上传可执行文件 + ast.zip），tag \`v*\` 发布多平台二进制 + ast.zip |
 
 ## 2. 常用命令
 
@@ -183,6 +186,7 @@ no build ${PROJECT_NAME}            # 只构建
 no test ${PROJECT_NAME}/tests       # 运行测试
 no fmt -w ${PROJECT_NAME}           # 格式化 .no / .noml
 sh scripts/sync-agents.sh           # 重新同步 .agents 软链接
+git tag v0.1.0 && git push origin v0.1.0  # 触发 Release CI
 \`\`\`
 
 未安装编译器时：\`curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh\`
@@ -257,6 +261,9 @@ ${PROJECT_NAME}/
 ├── AGENTS.md          # AI agent 指南
 ├── workspace.noml     # 登记同名包
 ├── .agents/           # rules / skills / plans / specs（唯一权威）
+├── .github/
+│   ├── actions/setup-nolang/  # 安装自带 LLVM 的 no 编译器
+│   └── workflows/             # test.yml（自检）/ release.yml（发布）
 ├── scripts/
 │   └── sync-agents.sh # 同步 .agents 到各工具目录
 └── ${PROJECT_NAME}/   # 同名包
@@ -274,6 +281,8 @@ no run ${PROJECT_NAME}
 # 输出: Hello, ${PROJECT_NAME}
 \`\`\`
 
+生成的 \`package.noml\` 默认 \`compiler.version: 'latest'\`，与 CI 的 \`setup-nolang\` 默认版本一致。
+
 若尚无 \`no\` 编译器：
 
 \`\`\`sh
@@ -288,11 +297,31 @@ sh scripts/sync-agents.sh --check # 只检查，不修改
 \`\`\`
 
 更新 \`.agents/\` 内容后重新运行即可；详见 \`AGENTS.md\`。
+
+## CI / Release
+
+- push 或 PR：\`.github/workflows/test.yml\` 用 setup-nolang 安装 \`no\`，编译并运行 \`${PROJECT_NAME}\`，再跑 \`no test ${PROJECT_NAME}/tests\`；可执行文件与 \`${PROJECT_NAME}-ast.zip\` 上传为 CI 制品。
+- 推送 \`v*\` tag：\`.github/workflows/release.yml\` 交叉编译多平台二进制并打包 \`${PROJECT_NAME}-ast.zip\`，上传 CI 制品、生成 checksums 并发布 GitHub Release。
+- 也可在 Actions 页手动触发 Release 并指定 tag，给已有 Release 补发资产。
 EOF
 
 mkdir -p "$ROOT/scripts"
 cp "$SRC_DIR/scripts/sync-agents.sh" "$ROOT/scripts/sync-agents.sh"
 chmod 755 "$ROOT/scripts/sync-agents.sh"
+
+# ── GitHub Actions CI ──────────────────────────────────────────────────────
+# 模板里有 __PROJECT__ 占位符（项目名限定为 [A-Za-z0-9_-]，sed 里无需转义）。
+GH_DIR="$ROOT/.github"
+mkdir -p "$GH_DIR"
+(cd "$SRC_DIR/templates/github" && tar -cf - .) | (cd "$GH_DIR" && tar -xf -)
+for f in "$GH_DIR/workflows/test.yml" "$GH_DIR/workflows/release.yml"; do
+    [ -f "$f" ] || die "missing CI template: $f"
+    sed "s/__PROJECT__/${PROJECT_NAME}/g" "$f" > "$f.tmp" || die "cannot render $f"
+    mv "$f.tmp" "$f"
+done
+if grep -R '__PROJECT__' "$GH_DIR" >/dev/null 2>&1; then
+    die "unrendered __PROJECT__ placeholder in $GH_DIR"
+fi
 
 # ── same-named package ─────────────────────────────────────────────────────
 PKG="$ROOT/$PROJECT_NAME"
@@ -327,7 +356,7 @@ EOF
 
 cat > "$PKG/lib.no" <<'EOF'
 ; Export declarations
-@ /src/utils.greet greet
+@ /src/utils.greet
 EOF
 
 cat > "$PKG/src/utils.no" <<'EOF'

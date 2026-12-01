@@ -1,0 +1,51 @@
+name: Test
+
+# __PROJECT__ 自检：setup-nolang 下载自带 LLVM 的 no（无需 opt/llc），
+# 然后编译、运行 __PROJECT__ 并执行 tests 下的测试；同时打包 <tool>-ast.zip，
+# 把可执行文件和 AST 包上传为 CI 制品。push / PR / 手动触发。
+# 模板由 nobootstrap 生成，项目名已自动替换。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-nolang
+        with:
+          version: latest
+          flavor: embedded
+
+      - name: Verify toolchain
+        run: no version
+
+      - name: Build __PROJECT__
+        run: |
+          mkdir -p dist
+          no build -o dist/__PROJECT__ __PROJECT__
+
+      - name: Pack __PROJECT__ AST
+        run: no pack -o dist/__PROJECT__-ast.zip __PROJECT__
+
+      - name: Upload executable and AST package
+        uses: actions/upload-artifact@v7
+        with:
+          name: __PROJECT__-linux-amd64
+          path: |
+            dist/__PROJECT__
+            dist/__PROJECT__-ast.zip
+          if-no-files-found: error
+
+      - name: Run __PROJECT__
+        run: no run __PROJECT__
+
+      - name: Run tests
+        run: no test __PROJECT__/tests

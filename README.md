@@ -2,7 +2,7 @@
 
 Nolang（[lizongying/nolang](https://github.com/lizongying/nolang)）的一键脚手架。
 一条 `curl | sh` 命令生成一个可直接开发的 Nolang 工作区：同步 `.agents`、生成
-`AGENTS.md`、写入 `workspace.noml`，并创建与项目同名的子包。
+`AGENTS.md`、写入 `workspace.noml`、带上 GitHub Actions CI，并创建与项目同名的子包。
 
 ## 一键使用
 
@@ -26,6 +26,11 @@ myapp/                      工作区根目录
 │   │   ├── nolang-compiler/
 │   │   └── nolang-core/
 │   └── specs/
+├── .github/                CI（按项目名渲染）
+│   ├── actions/setup-nolang/
+│   └── workflows/
+│       ├── test.yml        push / PR：编译、运行、测试，上传可执行文件 + ast.zip
+│       └── release.yml     tag v*：多平台二进制 + ast.zip + checksums 发布
 ├── scripts/
 │   └── sync-agents.sh      同步 .agents 到各工具目录
 └── myapp/                  同名子项目
@@ -35,6 +40,8 @@ myapp/                      工作区根目录
     ├── src/utils.no
     └── tests/test.no
 ```
+
+生成的 `package.noml` 默认写 `compiler.version: 'latest'`，与 CI 里 `setup-nolang` 的默认版本一致。
 
 然后：
 
@@ -76,6 +83,17 @@ curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install
 环境变量：`NO_BOOTSTRAP_SRC`、`NO_BOOTSTRAP_REPO`、`NO_BOOTSTRAP_BRANCH`、
 `NO_INSTALL_DIR`、`NO_BIN`（用于本地验证的编译器路径）。
 
+## 生成的 CI
+
+`.github/` 由 `templates/github/` 生成，工作流里的 `__PROJECT__` 会替换成实际项目名：
+
+| 触发 | 工作流 | 行为 |
+| --- | --- | --- |
+| push / PR / 手动 | `test.yml` | 用本地 `setup-nolang` action 安装 `no`，编译并运行同名包，再跑 `no test <name>/tests`；把可执行文件与 `<name>-ast.zip` 上传为 CI 制品 |
+| tag `v*` / 手动指定 tag | `release.yml` | 用 nolang 官方 `build-nolang` action 交叉编译 6 个目标并打包 `<name>-ast.zip`，上传 CI 制品、生成 checksums 并发布/更新 GitHub Release |
+
+`release.yml` 的 `workflow_dispatch` 可传入已有 tag，用于补发资产（不会新建 Release）。
+
 ## `.agents` 同步
 
 `.agents/` 是唯一权威来源。以下工具目录中的 `plans / rules / skills / specs`
@@ -102,11 +120,16 @@ sh scripts/sync-agents.sh --check
 ```sh
 make test                             # 离线自检，无需网络/编译器
 make test NO_BIN=/path/to/bin/no      # 额外验证生成的项目能编译运行
+make sync-agents                      # 从 nolang 仓库同步 skills/rules 快照
+make sync-agents NO_LANG_BRANCH=dev   # 指定分支（默认 main）
 make update-agents NO_SRC=/path/to/nolang
 ```
 
-`templates/agents/` 是从 nolang 仓库同步过来的 `.agents/` 快照。新增规则或 skill 后
-用 `make update-agents` 刷新，再重新生成项目即可获得最新内容。
+`templates/agents/` 是从 nolang 仓库同步过来的 `.agents/` 快照。
+`make sync-agents` 直接从远端拉取 `skills/` 与 `rules/`（参考 notools 的做法），
+保留本地独有文件，`plans/` 与 `specs/` 不动；其实现是
+`sh scripts/sync-agents-remote.sh`，也可单独执行（支持 `--repo` / `--branch` / `--agents-dir`）。
+`make update-agents` 则从本地 nolang 检出整棵复制。刷新后重新生成项目即可获得最新内容。
 
 ## 文件说明
 
@@ -115,5 +138,7 @@ make update-agents NO_SRC=/path/to/nolang
 | `install.sh` | `curl | sh` 入口：下载（或用本地检出）生成器并转交参数 |
 | `bootstrap.sh` | 真正的生成器，可独立运行 |
 | `templates/agents/` | 内置的 `.agents` 快照 |
+| `templates/github/` | 内置 CI 模板：`setup-nolang` action、`test.yml`、`release.yml` |
 | `scripts/sync-agents.sh` | 幂等地创建/检查工具目录软链接，同时被复制到生成的项目 |
+| `scripts/sync-agents-remote.sh` | 从 nolang 仓库同步 `skills/` 与 `rules/` 快照（`make sync-agents` 的实现） |
 | `scripts/selftest.sh` | 离线端到端自检 |

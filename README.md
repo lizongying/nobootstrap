@@ -16,6 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install
 ```
 myapp/                      工作区根目录
 ├── AGENTS.md               AI agent 指南（按项目名生成）
+├── Makefile                sync-agents / sync-links（从 nolang 同步 agents）
 ├── README.md
 ├── workspace.noml          myapp: './myapp'
 ├── .agents/                rules / skills / plans / specs（权威来源）
@@ -104,7 +105,20 @@ curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install
 .qoder   .mimocode   .deveco        .cline   .codex
 ```
 
-手工修复或检查：
+同步分两层：**从上游 nolang 拉取内容** 与 **把内容映射到工具目录**。生成的项目自带
+`Makefile`（由 `templates/Makefile` 渲染），直接可用：
+
+```sh
+make sync-agents                              # 拉取 nolang 的 .agents/skills + .agents/rules
+make sync-agents NO_LANG_BRANCH=dev           # 指定分支 / tag
+make sync-links                               # 刷新各工具目录软链接
+```
+
+`sync-agents` 参考 notools 的做法，但用 `git archive` 导出远端提交而非 `git checkout`，
+因此不会触碰当前工作树；远端有的文件会覆盖，本地独有的 skills/rules 保留，`plans/` 与
+`specs/` 完全不动。
+
+手工修复或检查软链接：
 
 ```sh
 sh scripts/sync-agents.sh
@@ -137,6 +151,7 @@ make update-agents NO_SRC=/path/to/nolang
 | --- | --- |
 | `install.sh` | `curl | sh` 入口：下载（或用本地检出）生成器并转交参数 |
 | `bootstrap.sh` | 真正的生成器，可独立运行 |
+| `templates/Makefile` | 生成到项目根目录的 `sync-agents` / `sync-links` 模板 |
 | `templates/agents/` | 内置的 `.agents` 快照 |
 | `templates/github/` | 内置 CI 模板：`setup-nolang` action、`test.yml`、`release.yml` |
 | `scripts/sync-agents.sh` | 幂等地创建/检查工具目录软链接，同时被复制到生成的项目 |

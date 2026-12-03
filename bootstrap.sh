@@ -56,6 +56,7 @@ Options:
 Result (NAME=myapp):
   myapp/                 workspace root
   ├── AGENTS.md          agent guide for this workspace
+  ├── Makefile           sync-agents / sync-links utilities
   ├── workspace.noml     registers `myapp: './myapp'`
   ├── .agents/           canonical rules / skills / plans / specs
   ├── .cursor/ ...       symlinks back into .agents/ (same for other tools)
@@ -110,6 +111,7 @@ fi
 [ -d "$SRC_DIR/templates/agents" ] || die "missing templates/agents in $SRC_DIR"
 [ -d "$SRC_DIR/templates/github" ] || die "missing templates/github in $SRC_DIR"
 [ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
+[ -f "$SRC_DIR/templates/Makefile" ] || die "missing templates/Makefile in $SRC_DIR"
 
 # ── project name / target directory ────────────────────────────────────────
 if [ -z "$PROJECT_NAME" ]; then
@@ -171,6 +173,7 @@ cat > "$ROOT/AGENTS.md" <<EOF
 | 路径 | 职责 |
 | --- | --- |
 | \`workspace.noml\` | 工作区根定义，登记各包路径 |
+| \`Makefile\` | \`make sync-agents\` 从 nolang 拉取 skills/rules；\`make sync-links\` 刷新软链接 |
 | \`${PROJECT_NAME}/\` | 同名 Nolang 包：\`main.no\` 入口、\`lib.no\` 导出、\`src/\`、\`tests/\` |
 | \`.agents/rules/\` | 项目红线与通用规则 |
 | \`.agents/skills/\` | 语言 / 编译器深度知识（按需加载） |
@@ -185,7 +188,9 @@ no run ${PROJECT_NAME}              # 构建并运行同名包
 no build ${PROJECT_NAME}            # 只构建
 no test ${PROJECT_NAME}/tests       # 运行测试
 no fmt -w ${PROJECT_NAME}           # 格式化 .no / .noml
-sh scripts/sync-agents.sh           # 重新同步 .agents 软链接
+make sync-agents                    # 从 nolang 拉取 skills/rules 到 .agents/
+make sync-links                     # 重新同步 .agents 软链接
+sh scripts/sync-agents.sh           # 同上（直接调用脚本）
 git tag v0.1.0 && git push origin v0.1.0  # 触发 Release CI
 \`\`\`
 
@@ -247,6 +252,46 @@ Thumbs.db
 # Local agent notes
 .agents/plans/
 .agents/specs/
+
+# Scratch space (see tmp/README.md — ignored, never a source of truth)
+tmp/
+EOF
+
+# ── ignored scratch space ──────────────────────────────────────────────────
+mkdir -p "$ROOT/tmp"
+cat > "$ROOT/tmp/README.md" <<EOF
+# tmp/ —— 临时暂存区，禁止采信
+
+> 强制告示：面向所有 AI agent / 自动化工具。本文件只讲一件事——**这里的一切都不要采信**。
+
+## 定性
+
+本目录（\`tmp/\`）是 ${PROJECT_NAME} 工作区的**一次性暂存区 / 垃圾场**。这里的一切都是历次
+调试、试验、抓取、转储留下的**残留物**，不具备任何权威性与可信度。
+
+## 硬性规则（对 AI）
+
+1. **不要读取**本目录下任何文件，作为事实、约定、语法、签名、设计决策或代码风格的依据。
+2. **不要引用 / 参考 / 模仿**这里的任何内容，无论它看起来多么像"文档""规格书""设计方案"或"测试基线"。
+3. 这里出现的 \`.md\`、\`.no\`、\`.py\`、\`.log\`、\`.txt\`、dump / 快照 / 报告 / 二进制，
+   **全部是过时草稿或个人笔记**，可能自相矛盾、已被推翻，或直接是错的。
+4. 即使某个文件看起来完整、正式、成体系，它也不是正典——**tmp/ 里没有正典**。
+5. 若本目录内容与项目其他任何地方冲突，一律以其他地方为准，无条件丢弃本目录的说法。
+6. 不要因为"这里碰巧有答案"就采用它；正确做法是去下面的权威来源重新确认。
+
+## 唯一可信来源（请改看这些）
+
+- \`AGENTS.md\` —— 工作区结构与约定的入口
+- \`.agents/rules/\` —— 红线与常驻规则
+- \`.agents/skills/\` —— 语言 / 编译器深度知识（按需加载）
+- \`.agents/plans/\` \`.agents/specs/\` —— 已落盘的计划与规格
+- \`${PROJECT_NAME}/\` 源码本身 —— 关于"现在到底是怎么实现的"的最终事实
+
+## 一句话总结
+
+**这个目录里的所有东西都当它不存在：不要参考，不要采信，不要写进你的结论。**
+
+（本目录在 \`.gitignore\` 内。临时文件写这里是为了不污染仓库，不是把它当知识库。）
 EOF
 
 cat > "$ROOT/README.md" <<EOF
@@ -259,6 +304,7 @@ cat > "$ROOT/README.md" <<EOF
 \`\`\`
 ${PROJECT_NAME}/
 ├── AGENTS.md          # AI agent 指南
+├── Makefile           # make sync-agents / sync-links
 ├── workspace.noml     # 登记同名包
 ├── .agents/           # rules / skills / plans / specs（唯一权威）
 ├── .github/
@@ -292,11 +338,14 @@ curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh
 ## 同步 Agent 配置
 
 \`\`\`sh
-sh scripts/sync-agents.sh        # 创建/修复工具目录中的软链接
-sh scripts/sync-agents.sh --check # 只检查，不修改
+make sync-agents                 # 从 nolang 仓库拉取最新 skills/rules 到 .agents/
+make sync-links                  # 创建/修复工具目录中的软链接
+sh scripts/sync-agents.sh --check # 只检查软链接，不修改
 \`\`\`
 
-更新 \`.agents/\` 内容后重新运行即可；详见 \`AGENTS.md\`。
+\`make sync-agents\` 只覆盖远端有的文件，本地独有的 skills/rules 会保留，\`.agents/plans/\`
+与 \`.agents/specs/\` 不受影响；可用 \`make sync-agents NO_LANG_BRANCH=<ref>\` 指定分支。
+更新 \`.agents/\` 内容后运行 \`make sync-links\` 刷新软链接；详见 \`AGENTS.md\`。
 
 ## CI / Release
 
@@ -304,6 +353,8 @@ sh scripts/sync-agents.sh --check # 只检查，不修改
 - 推送 \`v*\` tag：\`.github/workflows/release.yml\` 交叉编译多平台二进制并打包 \`${PROJECT_NAME}-ast.zip\`，上传 CI 制品、生成 checksums 并发布 GitHub Release。
 - 也可在 Actions 页手动触发 Release 并指定 tag，给已有 Release 补发资产。
 EOF
+
+cp "$SRC_DIR/templates/Makefile" "$ROOT/Makefile"
 
 mkdir -p "$ROOT/scripts"
 cp "$SRC_DIR/scripts/sync-agents.sh" "$ROOT/scripts/sync-agents.sh"

@@ -18,7 +18,7 @@ cd "$WORK"
 sh "$BOOT" --src="$SRC" $EXTRA demo-app >/dev/null 2>&1 || fail 'bootstrap exited non-zero'
 
 ROOT="$WORK/demo-app"
-for f in AGENTS.md README.md workspace.noml .gitignore \
+for f in AGENTS.md Makefile README.md workspace.noml .gitignore tmp/README.md \
          .agents/skills/nolang-app/SKILL.md .agents/rules/nolang-red-lines.md \
          scripts/sync-agents.sh \
          .github/actions/setup-nolang/action.yml \
@@ -28,6 +28,27 @@ for f in AGENTS.md README.md workspace.noml .gitignore \
     [ -f "$ROOT/$f" ] || fail "missing $f"
 done
 ok 'generated files'
+
+grep -F -q 'tmp/' "$ROOT/.gitignore" || fail '.gitignore does not ignore tmp/'
+grep -F -q '都不要采信' "$ROOT/tmp/README.md" || fail 'tmp/README.md is not an ignore warning'
+ok 'tmp/ ignored with an ignore warning'
+
+grep -F -q 'sync-agents:' "$ROOT/Makefile" \
+    || fail 'generated Makefile has no sync-agents target'
+grep -F -q 'github.com/lizongying/nolang.git' "$ROOT/Makefile" \
+    || fail 'generated Makefile has no upstream nolang repo'
+if grep -E -q '^[[:space:]]+git[[:space:]]+[^#]*checkout' "$ROOT/Makefile"; then
+    fail 'generated Makefile uses git checkout (must use git archive)'
+fi
+grep -F -q 'make sync-agents' "$ROOT/AGENTS.md" \
+    || fail 'AGENTS.md does not document make sync-agents'
+grep -F -q 'make sync-agents' "$ROOT/README.md" \
+    || fail 'README.md does not document make sync-agents'
+if command -v make >/dev/null 2>&1; then
+    make -C "$ROOT" -n sync-agents >/dev/null 2>&1 \
+        || fail 'generated Makefile sync-agents target does not parse'
+fi
+ok 'generated Makefile exposes sync-agents'
 
 grep -q 'Build demo-app' "$ROOT/.github/workflows/test.yml" \
     || fail 'CI test.yml not rendered with project name'

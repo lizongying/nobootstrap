@@ -7,7 +7,7 @@ Nolang（[lizongying/nolang](https://github.com/lizongying/nolang)）的一键�
 ## 一键使用
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install.sh \
+curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
   | sh -s -- myapp
 ```
 
@@ -63,7 +63,7 @@ curl -fsSL https://raw.githubusercontent.com/lizongying/nolang/main/install.sh |
 
 ```sh
 mkdir myapp && cd myapp
-curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install.sh \
+curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
   | sh -s -- --here
 ```
 

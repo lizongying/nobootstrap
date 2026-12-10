@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nobootstrap — Nolang 一键脚手架</title>
+  <meta name="description" content="一条 curl 命令生成可直接开发的 Nolang 工作区：同步 .agents、生成 AGENTS.md、写入 workspace.noml、带上 GitHub Actions CI。">
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f7fb;
+      --bg-code: #0f172a;
+      --fg: #1e293b;
+      --fg-muted: #64748b;
+      --fg-code: #e2e8f0;
+      --border: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --accent-fg: #ffffff;
+      --shadow: 0 10px 30px rgba(15, 23, 42, .08);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --bg-soft: #111a2e;
+        --bg-code: #060b16;
+        --fg: #e2e8f0;
+        --fg-muted: #94a3b8;
+        --fg-code: #e2e8f0;
+        --border: #1e293b;
+        --accent: #818cf8;
+        --accent-soft: #1e1b4b;
+        --accent-fg: #0b1120;
+        --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--fg); }
+    .brand:hover { text-decoration: none; }
+    .brand svg { width: 26px; height: 26px; }
+    .nav-links { display: flex; gap: 24px; align-items: center; font-size: 14px; }
+    .nav-links a { color: var(--fg-muted); }
+    .nav-links a:hover { color: var(--fg); text-decoration: none; }
+    .nav-links .gh {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 14px;
+      color: var(--fg);
+    }
+
+    .hero { padding: 88px 0 64px; text-align: center; }
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .hero h1 {
+      margin: 0 0 18px;
+      font-size: clamp(36px, 6vw, 60px);
+      line-height: 1.15;
+      letter-spacing: -.02em;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p.lead {
+      margin: 0 auto 36px;
+      max-width: 700px;
+      font-size: 18px;
+      color: var(--fg-muted);
+    }
+
+    .cmd {
+      position: relative;
+      max-width: 780px;
+      margin: 0 auto;
+      text-align: left;
+      background: var(--bg-code);
+      color: var(--fg-code);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .cmd-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, .18);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .cmd-bar .dots { display: flex; gap: 6px; }
+    .cmd-bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: #475569; display: block; }
+    .cmd-bar .dots i:nth-child(1) { background: #ef4444; }
+    .cmd-bar .dots i:nth-child(2) { background: #f59e0b; }
+    .cmd-bar .dots i:nth-child(3) { background: #22c55e; }
+    .cmd pre { margin: 0; padding: 20px 22px; overflow-x: auto; font-size: 14px; line-height: 1.6; }
+    .cmd .prompt { color: #34d399; user-select: none; }
+    .cmd .url { color: #93c5fd; }
+    .copy {
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, .3);
+      background: rgba(148, 163, 184, .12);
+      color: var(--fg-code);
+      border-radius: 7px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .copy:hover { background: rgba(148, 163, 184, .25); }
+
+    .hero .hint { margin: 18px 0 0; font-size: 13px; color: var(--fg-muted); }
+    .hero .hint code { background: var(--bg-soft); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    section h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+    section .sub { color: var(--fg-muted); margin: 0 0 32px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card svg { width: 24px; height: 24px; color: var(--accent); margin-bottom: 12px; }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--fg-muted); font-size: 14px; }
+
+    .steps { counter-reset: step; display: grid; gap: 16px; }
+    .step {
+      position: relative;
+      padding: 18px 20px 18px 62px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .step::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 14px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+    .step h3 { margin: 0 0 6px; font-size: 16px; }
+    .step p { margin: 0; color: var(--fg-muted); font-size: 14px; }
+    .step code, .inline-code {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+    @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .nav-links a:not(.gh) { display: none; } }
+
+    .tree, .block {
+      background: var(--bg-code);
+      color: var(--fg-code);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.65;
+      margin: 0;
+    }
+    .tree .dim { color: #94a3b8; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--fg-muted); font-weight: 600; font-size: 13px; }
+    td code { background: var(--bg-soft); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+
+    .note {
+      margin-top: 20px;
+      padding: 16px 18px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      color: var(--fg-muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        nobootstrap
+      </a>
+      <nav class="nav-links">
+        <a href="#quickstart">快速开始</a>
+        <a href="#generated">生成内容</a>
+        <a href="#options">参数</a>
+        <a href="#ci">CI</a>
+        <a class="gh" href="https://github.com/lizongying/nobootstrap" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <span class="badge">Nolang 一键脚手架</span>
+      <h1>一条命令，<span>开始写 Nolang</span></h1>
+      <p class="lead">生成可直接开发的工作区：同步 <code>.agents</code>、生成 <code>AGENTS.md</code>、写入 <code>workspace.noml</code>，并带上完整的 GitHub Actions CI。</p>
+
+      <div class="cmd">
+        <div class="cmd-bar">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <button class="copy" type="button" data-copy="curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- myapp">复制</button>
+        </div>
+<pre><code><span class="prompt">$</span> curl -fsSL <span class="url">https://lizongying.github.io/nobootstrap/install.sh</span> | sh -s -- myapp</code></pre>
+      </div>
+      <p class="hint">在已有目录里生成：<code>curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- --here</code></p>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>为什么用 nobootstrap</h2>
+        <p class="sub">把新建项目的重复劳动收敛成一次可复现的初始化。</p>
+        <div class="grid">
+          <div class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/></svg>
+            <h3>一条命令即可</h3>
+            <p>不需要克隆仓库或手动拼目录；<code>curl | sh</code> 下载生成器并转交参数，随后直接给出可运行的项目。</p>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v2a5 5 0 0 0 10 0V7a5 5 0 0 0-5-5Z"/><path d="M19 14v-2a7 7 0 0 0-14 0v2"/><path d="M12 19v3"/></svg>
+            <h3>AI agents 同步</h3>
+            <p><code>.agents/</code> 是唯一权威来源，自动映射到各工具目录；<code>make sync-agents</code> 从上游 nolang 拉取最新规则与技能。</p>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 9v11"/></svg>
+            <h3>开箱即用的 CI</h3>
+            <p>内置 <code>test.yml</code> 与 <code>release.yml</code>：push / PR 编译测试，打 tag 后交叉编译并发布多平台资产。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="wrap">
+        <h2>快速开始</h2>
+        <p class="sub">从零到 <code>Hello, myapp</code> 只需三步。</p>
+        <div class="steps">
+          <div class="step">
+            <h3>生成工作区</h3>
+            <p>运行上面的安装命令，默认创建 <code>./myapp/</code>；加 <code>--here</code> 则在当前目录生成。</p>
+          </div>
+          <div class="step">
+            <h3>进入项目并运行</h3>
+            <p><code>cd myapp &amp;&amp; no run myapp</code> —— 输出 <code>Hello, myapp</code>。</p>
+          </div>
+          <div class="step">
+            <h3>还没有编译器？</h3>
+            <p>生成时加 <code>--with-no</code>，或单独运行 <code>curl -fsSL https://raw.githubusercontent.com/lizongying/nolang/main/install.sh | sh</code>。</p>
+          </div>
+        </div>
+        <div class="note">生成的 <code>package.noml</code> 默认写 <code>compiler.version: 'latest'</code>，与 CI 里 <code>setup-nolang</code> 的默认版本一致。</div>
+      </div>
+    </section>
+
+    <section id="generated">
+      <div class="wrap split">
+        <div>
+          <h2>生成内容</h2>
+          <p class="sub">脚手架会创建这些文件与目录。</p>
+          <div class="tree">myapp/                       <span class="dim">工作区根目录</span>
+├── AGENTS.md               <span class="dim">AI agent 指南（按项目名生成）</span>
+├── Makefile                <span class="dim">sync-agents / sync-links</span>
+├── README.md
+├── workspace.noml          <span class="dim">myapp: './myapp'</span>
+├── .agents/                <span class="dim">rules / skills / plans / specs</span>
+├── .github/                <span class="dim">CI（按项目名渲染）</span>
+│   ├── actions/setup-nolang/
+│   └── workflows/
+│       ├── test.yml
+│       └── release.yml
+├── scripts/
+│   └── sync-agents.sh
+└── myapp/                   <span class="dim">同名子项目</span>
+    ├── main.no
+    ├── lib.no
+    ├── package.noml
+    ├── src/utils.no
+    └── tests/test.no</div>
+        </div>
+        <div>
+          <h2>.agents 同步</h2>
+          <p class="sub">两层同步，软链接保持单一权威来源。</p>
+          <div class="card">
+            <p>以下工具目录中的 <code>plans / rules / skills / specs</code> 都是指向 <code>.agents/</code> 的相对软链接：</p>
+            <p style="margin-top:12px;color:var(--fg);font-size:13px">.cursor · .workbuddy · .workbuddy-ai · .catpaw · .trae · .trae-cn · .qoder · .mimocode · .deveco · .cline · .codex</p>
+            <div class="block" style="margin-top:16px">make sync-agents        <span class="dim"># 拉取 nolang 的 skills + rules</span>
+make sync-agents NO_LANG_BRANCH=dev
+make sync-links         <span class="dim"># 刷新工具目录软链接</span></div>
+          </div>
+          <div class="note"><code>sync-agents</code> 用 <code>git archive</code> 导出远端提交，不触碰当前工作树；远端文件覆盖，本地独有的 skills/rules 保留，<code>plans/</code> 与 <code>specs/</code> 不动。</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="options">
+      <div class="wrap">
+        <h2>参数</h2>
+        <p class="sub">全部参数都可以直接跟在安装命令的 <code>sh -s --</code> 之后。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>参数</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>NAME</code></td><td>项目名（字母 / 数字 / <code>_</code> / <code>-</code>），默认当前目录名</td></tr>
+              <tr><td><code>--here</code></td><td>在当前目录生成，而不是创建 <code>./NAME/</code></td></tr>
+              <tr><td><code>--force</code></td><td>目标非空时仍覆盖脚手架生成的文件（不删除其它文件）</td></tr>
+              <tr><td><code>--with-no</code></td><td>同时运行官方 <code>no</code> 安装脚本</td></tr>
+              <tr><td><code>--no-verify</code></td><td>生成后不执行 <code>no run</code> 验证</td></tr>
+              <tr><td><code>--src=DIR</code></td><td>使用本地 nobootstrap 检出，跳过下载</td></tr>
+              <tr><td><code>--agents-source=DIR</code></td><td>用指定目录替换内置的 <code>.agents</code> 内容</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">环境变量：<code>NO_BOOTSTRAP_SRC</code>、<code>NO_BOOTSTRAP_REPO</code>、<code>NO_BOOTSTRAP_BRANCH</code>、<code>NO_INSTALL_DIR</code>、<code>NO_BIN</code>。</div>
+      </div>
+    </section>
+
+    <section id="ci">
+      <div class="wrap">
+        <h2>生成的 CI</h2>
+        <p class="sub">工作流里的 <code>__PROJECT__</code> 会在生成时替换成实际项目名。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>触发</th><th>工作流</th><th>行为</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>push / PR / 手动</td>
+                <td><code>test.yml</code></td>
+                <td>用本地 <code>setup-nolang</code> 安装 <code>no</code>，编译并运行同名包，再跑 <code>no test &lt;name&gt;/tests</code>；上传可执行文件与 <code>&lt;name&gt;-ast.zip</code></td>
+              </tr>
+              <tr>
+                <td>tag <code>v*</code> / 手动指定 tag</td>
+                <td><code>release.yml</code></td>
+                <td>交叉编译 6 个目标并打包 <code>&lt;name&gt;-ast.zip</code>，生成 checksums 并发布/更新 GitHub Release</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><code>release.yml</code> 的 <code>workflow_dispatch</code> 可传入已有 tag，用于补发资产（不会新建 Release）。</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>nobootstrap · Nolang 一键脚手架</span>
+    <span><a href="https://github.com/lizongying/nolang" target="_blank" rel="noopener">Nolang</a> · <a href="https://github.com/lizongying/nobootstrap" target="_blank" rel="noopener">源码</a></span>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = btn.getAttribute('data-copy') || '';
+        function done() {
+          var old = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(function () { btn.textContent = old; }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+          fallback();
+        }
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+          document.body.removeChild(ta);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

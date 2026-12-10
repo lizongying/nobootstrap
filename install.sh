@@ -1,8 +1,8 @@
 #!/bin/sh
 # nobootstrap — one-command Nolang workspace generator.
 #
-#   curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install.sh | sh -s -- myapp
-#   curl -fsSL https://raw.githubusercontent.com/lizongying/nobootstrap/main/install.sh | sh -s -- --here myapp
+#   curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- myapp
+#   curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- --here myapp
 #
 # The installer only downloads the generator + templates, then runs bootstrap.sh.
 # Set NO_BOOTSTRAP_SRC to a local checkout to skip the download.

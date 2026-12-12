@@ -12,7 +12,14 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 ok() { printf '  ok  %s\n' "$*"; }
 
 BOOT="$SRC/bootstrap.sh"
-EXTRA='--no-verify'
+
+# No agents are vendored anymore: bootstrap fetches them from nolang by default.
+# For this offline test, feed it a minimal local fixture via --agents-source.
+FIXTURE="$WORK/agents-fixture"
+mkdir -p "$FIXTURE/skills/nolang-app" "$FIXTURE/rules" "$FIXTURE/plans" "$FIXTURE/specs"
+printf '# nolang-app\n' > "$FIXTURE/skills/nolang-app/SKILL.md"
+printf '# nolang rules\n' > "$FIXTURE/rules/nolang-red-lines.md"
+EXTRA="--no-verify --agents-source=$FIXTURE"
 
 cd "$WORK"
 sh "$BOOT" --src="$SRC" $EXTRA demo-app >/dev/null 2>&1 || fail 'bootstrap exited non-zero'
@@ -29,6 +36,29 @@ for f in AGENTS.md Makefile README.md workspace.noml .gitignore tmp/README.md \
 done
 ok 'generated files'
 
+# bootstrap must not depend on a vendored agents snapshot, and must invoke the
+# generated Makefile's sync-agents by default.
+if grep -F -q 'templates/agents' "$BOOT"; then
+    fail 'bootstrap.sh still references vendored templates/agents'
+fi
+grep -F -q 'make sync-agents' "$BOOT" \
+    || fail 'bootstrap.sh does not call make sync-agents by default'
+ok 'agents are fetched from nolang, not vendored'
+
+# --no-sync-agents must scaffold offline with an intact .agents/ skeleton.
+mkdir -p "$WORK/offline"
+cd "$WORK/offline"
+sh "$BOOT" --src="$SRC" --no-verify --no-sync-agents offline-app >/dev/null 2>&1 \
+    || fail '--no-sync-agents bootstrap failed'
+for sub in plans rules skills specs; do
+    [ -d "$WORK/offline/offline-app/.agents/$sub" ] \
+        || fail "--no-sync-agents missing .agents/$sub"
+done
+sh "$WORK/offline/offline-app/scripts/sync-agents.sh" --root="$WORK/offline/offline-app" --check >/dev/null 2>&1 \
+    || fail '--no-sync-agents links broken'
+ok '--no-sync-agents scaffolds offline with a full .agents/ skeleton'
+
+cd "$WORK"
 grep -F -q 'tmp/' "$ROOT/.gitignore" || fail '.gitignore does not ignore tmp/'
 grep -F -q '都不要采信' "$ROOT/tmp/README.md" || fail 'tmp/README.md is not an ignore warning'
 ok 'tmp/ ignored with an ignore warning'

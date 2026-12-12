@@ -1,14 +1,15 @@
 # nobootstrap
 
 Nolang（[lizongying/nolang](https://github.com/lizongying/nolang)）的一键脚手架。
-一条 `curl | sh` 命令生成一个可直接开发的 Nolang 工作区：同步 `.agents`、生成
-`AGENTS.md`、写入 `workspace.noml`、带上 GitHub Actions CI，并创建与项目同名的子包。
+一条 `curl | sh` 命令生成一个可直接开发的 Nolang 工作区：从 nolang 仓库拉取最新
+`.agents`、生成 `AGENTS.md`、写入 `workspace.noml`、带上 GitHub Actions CI，并创建与项目同名的子包。
+脚手架本身**不再内置 agents 快照**，每次生成都自动执行 `make sync-agents`，因此 skills/rules
+始终跟上游一致；离线场景可用 `--agents-source=DIR` 或 `--no-sync-agents`。
 
 ## 一键使用
 
 ```sh
-curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
-  | sh -s -- myapp
+curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- myapp
 ```
 
 生成结果：
@@ -16,10 +17,10 @@ curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
 ```
 myapp/                      工作区根目录
 ├── AGENTS.md               AI agent 指南（按项目名生成）
-├── Makefile                sync-agents / sync-links（从 nolang 同步 agents）
+├── Makefile                sync-agents / sync-links（生成时已自动从 nolang 拉取一次）
 ├── README.md
 ├── workspace.noml          myapp: './myapp'
-├── .agents/                rules / skills / plans / specs（权威来源）
+├── .agents/                rules / skills（来自 nolang）+ plans / specs（本地）（权威来源）
 │   ├── plans/
 │   ├── rules/
 │   ├── skills/
@@ -54,7 +55,7 @@ no run myapp          # Hello, myapp
 若还没有编译器：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/lizongying/nolang/main/install.sh | sh
+curl -fsSL https://lizongying.github.io/nolang/install.sh | sh
 ```
 
 或在生成时直接加 `--with-no` 让脚手架一并安装。
@@ -63,8 +64,7 @@ curl -fsSL https://raw.githubusercontent.com/lizongying/nolang/main/install.sh |
 
 ```sh
 mkdir myapp && cd myapp
-curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
-  | sh -s -- --here
+curl -fsSL https://lizongying.github.io/nobootstrap/install.sh | sh -s -- --here
 ```
 
 省略项目名时使用当前目录名。`--here` 表示不再套一层 `./myapp/`。
@@ -79,10 +79,14 @@ curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
 | `--with-no` | 同时运行官方 `no` 安装脚本 |
 | `--no-verify` | 生成后不执行 `no run` 验证 |
 | `--src=DIR` | 使用本地 nobootstrap 检出，跳过下载 |
-| `--agents-source=DIR` | 用指定目录替换内置的 `.agents` 内容 |
+| `--agents-source=DIR` | 用本地目录填充 `.agents`，跳过从 nolang 拉取（离线可用） |
+| `--no-sync-agents` | 生成时不拉取 agents，仅保留空的 `.agents/` 骨架（完全离线） |
 
 环境变量：`NO_BOOTSTRAP_SRC`、`NO_BOOTSTRAP_REPO`、`NO_BOOTSTRAP_BRANCH`、
-`NO_INSTALL_DIR`、`NO_BIN`（用于本地验证的编译器路径）。
+`NO_LANG_REPO`（nolang git 地址）、`NO_LANG_BRANCH`（默认 `main`）、`NO_INSTALL_DIR`、
+`NO_BIN`（用于本地验证的编译器路径）。
+默认生成时会执行 `make sync-agents NO_LANG_REPO=... NO_LANG_BRANCH=...`；需要离线时加
+`--agents-source=DIR` 或 `--no-sync-agents`（两者互斥时以 `--agents-source` 为准）。
 
 ## 生成的 CI
 
@@ -106,7 +110,8 @@ curl -fsSL https://lizongying.github.io/nobootstrap/install.sh \
 ```
 
 同步分两层：**从上游 nolang 拉取内容** 与 **把内容映射到工具目录**。生成的项目自带
-`Makefile`（由 `templates/Makefile` 渲染），直接可用：
+`Makefile`（由 `templates/Makefile` 渲染）：**bootstrap 在生成时已自动跑过一次 `make sync-agents`**，
+之后随时可重跑拉取更新。直接可用：
 
 ```sh
 make sync-agents                              # 拉取 nolang 的 .agents/skills + .agents/rules
@@ -134,16 +139,18 @@ sh scripts/sync-agents.sh --check
 ```sh
 make test                             # 离线自检，无需网络/编译器
 make test NO_BIN=/path/to/bin/no      # 额外验证生成的项目能编译运行
-make sync-agents                      # 从 nolang 仓库同步 skills/rules 快照
-make sync-agents NO_LANG_BRANCH=dev   # 指定分支（默认 main）
-make update-agents NO_SRC=/path/to/nolang
 ```
 
-`templates/agents/` 是从 nolang 仓库同步过来的 `.agents/` 快照。
-`make sync-agents` 直接从远端拉取 `skills/` 与 `rules/`（参考 notools 的做法），
-保留本地独有文件，`plans/` 与 `specs/` 不动；其实现是
-`sh scripts/sync-agents-remote.sh`，也可单独执行（支持 `--repo` / `--branch` / `--agents-dir`）。
-`make update-agents` 则从本地 nolang 检出整棵复制。刷新后重新生成项目即可获得最新内容。
+脚手架仓库本身不保存任何 agents 内容，也没有需要维护的快照。`bootstrap.sh` 在生成新项目时
+自动调用新项目 `Makefile` 里的 `sync-agents`，用 `git archive` 从 nolang 拉取最新的
+`skills/` 与 `rules/`（不触碰工作树）；`plans/` 与 `specs/` 保持本地独占。用法：
+
+```sh
+sh bootstrap.sh myapp                                   # 默认联网拉取最新 .agents
+NO_LANG_BRANCH=dev sh bootstrap.sh myapp                 # 指定 nolang 分支
+sh bootstrap.sh --agents-source=/path/to/agents myapp    # 离线：用本地目录填充
+sh bootstrap.sh --no-sync-agents myapp                   # 离线：只建 .agents/ 骨架
+```
 
 ## 文件说明
 
@@ -151,9 +158,7 @@ make update-agents NO_SRC=/path/to/nolang
 | --- | --- |
 | `install.sh` | `curl | sh` 入口：下载（或用本地检出）生成器并转交参数 |
 | `bootstrap.sh` | 真正的生成器，可独立运行 |
-| `templates/Makefile` | 生成到项目根目录的 `sync-agents` / `sync-links` 模板 |
-| `templates/agents/` | 内置的 `.agents` 快照 |
+| `templates/Makefile` | 生成到项目根目录的 `sync-agents` / `sync-links` 模板（bootstrap 生成时自动调用前者） |
 | `templates/github/` | 内置 CI 模板：`setup-nolang` action、`test.yml`、`release.yml` |
 | `scripts/sync-agents.sh` | 幂等地创建/检查工具目录软链接，同时被复制到生成的项目 |
-| `scripts/sync-agents-remote.sh` | 从 nolang 仓库同步 `skills/` 与 `rules/` 快照（`make sync-agents` 的实现） |
-| `scripts/selftest.sh` | 离线端到端自检 |
+| `scripts/selftest.sh` | 离线端到端自检（用临时 fixture 模拟 agents，不联网） |

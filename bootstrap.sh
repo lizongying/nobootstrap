@@ -10,6 +10,8 @@
 #   NO_BOOTSTRAP_SRC      local checkout of nobootstrap (skips download)
 #   NO_BOOTSTRAP_REPO     GitHub repo, default lizongying/nobootstrap
 #   NO_BOOTSTRAP_BRANCH   branch/tag, default main
+#   NO_LANG_REPO          nolang git remote for agents (default github.com/lizongying/nolang.git)
+#   NO_LANG_BRANCH        nolang branch/tag for agents (default main)
 #   NO_BIN                path to an existing `no` binary (used for verification)
 
 set -eu
@@ -19,11 +21,15 @@ REPO="${NO_BOOTSTRAP_REPO:-lizongying/nobootstrap}"
 BRANCH="${NO_BOOTSTRAP_BRANCH:-main}"
 NOLANG_REPO='lizongying/nolang'
 NO_INSTALL_URL="https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh"
+# Upstream used by the generated project's `make sync-agents` to refresh .agents/.
+NO_LANG_REPO="${NO_LANG_REPO:-https://github.com/lizongying/nolang.git}"
+NO_LANG_BRANCH="${NO_LANG_BRANCH:-main}"
 
 HERE=0
 FORCE=0
 WITH_NO=0
 VERIFY=1
+SYNC_AGENTS=1
 PROJECT_NAME=''
 SRC_DIR="${NO_BOOTSTRAP_SRC:-}"
 TMP_ROOT=''
@@ -49,7 +55,8 @@ Options:
   --with-no            install/refresh the `no` compiler via the official installer
   --no-verify          do not run `no run` on the generated project
   --src=DIR            use a local nobootstrap checkout (no download)
-  --agents-source=DIR  replace the vendored .agents tree with DIR
+  --agents-source=DIR  populate .agents from DIR instead of fetching nolang
+  --no-sync-agents     skip the automatic `make sync-agents` (offline scaffold)
   -h, --help           show this help
   -V, --version        show version
 
@@ -58,7 +65,7 @@ Result (NAME=myapp):
   ├── AGENTS.md          agent guide for this workspace
   ├── Makefile           sync-agents / sync-links utilities
   ├── workspace.noml     registers `myapp: './myapp'`
-  ├── .agents/           canonical rules / skills / plans / specs
+  ├── .agents/           canonical rules / skills (from nolang) + local plans / specs
   ├── .cursor/ ...       symlinks back into .agents/ (same for other tools)
   ├── .github/           setup-nolang action + test / release workflows
   ├── README.md
@@ -79,6 +86,7 @@ while [ "$#" -gt 0 ]; do
         --force) FORCE=1; shift ;;
         --with-no) WITH_NO=1; shift ;;
         --no-verify) VERIFY=0; shift ;;
+        --no-sync-agents) SYNC_AGENTS=0; shift ;;
         --src) [ "$#" -ge 2 ] || die '--src needs a directory'; SRC_DIR="$2"; shift 2 ;;
         --src=*) SRC_DIR="${1#*=}"; shift ;;
         --agents-source) [ "$#" -ge 2 ] || die '--agents-source needs a directory'; AGENTS_SOURCE="$2"; shift 2 ;;
@@ -91,7 +99,7 @@ done
 
 # ── locate source tree (templates live next to bootstrap.sh) ───────────────
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-if [ -z "$SRC_DIR" ] && [ -d "$SCRIPT_DIR/templates/agents" ]; then
+if [ -z "$SRC_DIR" ] && [ -d "$SCRIPT_DIR/templates/github" ]; then
     SRC_DIR="$SCRIPT_DIR"
 fi
 if [ -z "$SRC_DIR" ]; then
@@ -108,7 +116,6 @@ if [ -z "$SRC_DIR" ]; then
     [ -n "$SRC_DIR" ] || die 'archive does not contain a nobootstrap directory'
 fi
 [ -f "$SRC_DIR/bootstrap.sh" ] || die "not a nobootstrap checkout: $SRC_DIR"
-[ -d "$SRC_DIR/templates/agents" ] || die "missing templates/agents in $SRC_DIR"
 [ -d "$SRC_DIR/templates/github" ] || die "missing templates/github in $SRC_DIR"
 [ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
 [ -f "$SRC_DIR/templates/Makefile" ] || die "missing templates/Makefile in $SRC_DIR"
@@ -147,15 +154,11 @@ say "→ workspace: $ROOT"
 mkdir -p "$ROOT"
 
 # ── .agents (canonical source) ─────────────────────────────────────────────
+# Content is not vendored here. It is populated either from --agents-source=DIR
+# or by running the generated Makefile's `sync-agents` against the nolang repo
+# (see the block after scripts/ are in place). Always create the four subdirs:
+# sync-agents.sh links all of them, and plans/specs stay local-only.
 AGENTS_DIR="$ROOT/.agents"
-mkdir -p "$AGENTS_DIR"
-if [ -n "${AGENTS_SOURCE:-}" ]; then
-    [ -d "$AGENTS_SOURCE" ] || die "agents source not found: $AGENTS_SOURCE"
-    rsync -a --exclude '__pycache__' --exclude '*.pyc' "$AGENTS_SOURCE/" "$AGENTS_DIR/" 2>/dev/null \
-        || cp -R "$AGENTS_SOURCE/." "$AGENTS_DIR/"
-else
-    cp -R "$SRC_DIR/templates/agents/." "$AGENTS_DIR/"
-fi
 mkdir -p "$AGENTS_DIR/plans" "$AGENTS_DIR/rules" "$AGENTS_DIR/skills" "$AGENTS_DIR/specs"
 
 # ── workspace docs ─────────────────────────────────────────────────────────
@@ -359,6 +362,23 @@ cp "$SRC_DIR/templates/Makefile" "$ROOT/Makefile"
 mkdir -p "$ROOT/scripts"
 cp "$SRC_DIR/scripts/sync-agents.sh" "$ROOT/scripts/sync-agents.sh"
 chmod 755 "$ROOT/scripts/sync-agents.sh"
+
+# ── populate .agents: local override, or latest from nolang ────────────────
+# This is the canonical source of rules/skills. The generated Makefile already
+# carries a `sync-agents` target (git archive, no checkout), so calling it here
+# means freshly scaffolded projects always get the newest upstream content.
+if [ -n "${AGENTS_SOURCE:-}" ]; then
+    say "→ populating .agents from $AGENTS_SOURCE"
+    [ -d "$AGENTS_SOURCE" ] || die "agents source not found: $AGENTS_SOURCE"
+    rsync -a --exclude '__pycache__' --exclude '*.pyc' "$AGENTS_SOURCE/" "$AGENTS_DIR/" 2>/dev/null \
+        || cp -R "$AGENTS_SOURCE/." "$AGENTS_DIR/"
+elif [ "$SYNC_AGENTS" -eq 1 ]; then
+    command -v git >/dev/null 2>&1 || die 'git is required to sync agents (use --no-sync-agents or --agents-source=DIR)'
+    command -v make >/dev/null 2>&1 || die 'make is required to sync agents (use --no-sync-agents or --agents-source=DIR)'
+    say "→ syncing .agents from ${NO_LANG_REPO} (${NO_LANG_BRANCH})"
+    (cd "$ROOT" && make sync-agents NO_LANG_REPO="$NO_LANG_REPO" NO_LANG_BRANCH="$NO_LANG_BRANCH") \
+        || die 'make sync-agents failed (use --no-sync-agents or --agents-source=DIR for offline scaffolding)'
+fi
 
 # ── GitHub Actions CI ──────────────────────────────────────────────────────
 # 模板里有 __PROJECT__ 占位符（项目名限定为 [A-Za-z0-9_-]，sed 里无需转义）。

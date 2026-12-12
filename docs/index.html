@@ -279,7 +279,7 @@
           <div class="card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v2a5 5 0 0 0 10 0V7a5 5 0 0 0-5-5Z"/><path d="M19 14v-2a7 7 0 0 0-14 0v2"/><path d="M12 19v3"/></svg>
             <h3>AI agents 同步</h3>
-            <p><code>.agents/</code> 是唯一权威来源，自动映射到各工具目录；<code>make sync-agents</code> 从上游 nolang 拉取最新规则与技能。</p>
+            <p>脚手架不内置 agents 快照：生成时自动执行 <code>make sync-agents</code>，从上游 nolang 拉取最新规则与技能，再映射到各工具目录，始终跟上游一致。</p>
           </div>
           <div class="card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 9v11"/></svg>
@@ -319,10 +319,10 @@
           <p class="sub">脚手架会创建这些文件与目录。</p>
           <div class="tree">myapp/                       <span class="dim">工作区根目录</span>
 ├── AGENTS.md               <span class="dim">AI agent 指南（按项目名生成）</span>
-├── Makefile                <span class="dim">sync-agents / sync-links</span>
+├── Makefile                <span class="dim">sync-agents / sync-links（生成时已自动拉取）</span>
 ├── README.md
 ├── workspace.noml          <span class="dim">myapp: './myapp'</span>
-├── .agents/                <span class="dim">rules / skills / plans / specs</span>
+├── .agents/                <span class="dim">rules / skills（nolang）+ plans / specs（本地）</span>
 ├── .github/                <span class="dim">CI（按项目名渲染）</span>
 │   ├── actions/setup-nolang/
 │   └── workflows/
@@ -339,7 +339,7 @@
         </div>
         <div>
           <h2>.agents 同步</h2>
-          <p class="sub">两层同步，软链接保持单一权威来源。</p>
+          <p class="sub">生成时已自动跑过一次 sync-agents；两层同步，软链接保持单一权威来源。</p>
           <div class="card">
             <p>以下工具目录中的 <code>plans / rules / skills / specs</code> 都是指向 <code>.agents/</code> 的相对软链接：</p>
             <p style="margin-top:12px;color:var(--fg);font-size:13px">.cursor · .workbuddy · .workbuddy-ai · .catpaw · .trae · .trae-cn · .qoder · .mimocode · .deveco · .cline · .codex</p>
@@ -347,7 +347,7 @@
 make sync-agents NO_LANG_BRANCH=dev
 make sync-links         <span class="dim"># 刷新工具目录软链接</span></div>
           </div>
-          <div class="note"><code>sync-agents</code> 用 <code>git archive</code> 导出远端提交，不触碰当前工作树；远端文件覆盖，本地独有的 skills/rules 保留，<code>plans/</code> 与 <code>specs/</code> 不动。</div>
+          <div class="note"><code>sync-agents</code> 用 <code>git archive</code> 导出远端提交，不触碰当前工作树；远端文件覆盖，本地独有的 skills/rules 保留，<code>plans/</code> 与 <code>specs/</code> 不动。离线生成可用 <code>--agents-source=DIR</code> 或 <code>--no-sync-agents</code>。</div>
         </div>
       </div>
     </section>
@@ -366,11 +366,12 @@ make sync-links         <span class="dim"># 刷新工具目录软链接</span></
               <tr><td><code>--with-no</code></td><td>同时运行官方 <code>no</code> 安装脚本</td></tr>
               <tr><td><code>--no-verify</code></td><td>生成后不执行 <code>no run</code> 验证</td></tr>
               <tr><td><code>--src=DIR</code></td><td>使用本地 nobootstrap 检出，跳过下载</td></tr>
-              <tr><td><code>--agents-source=DIR</code></td><td>用指定目录替换内置的 <code>.agents</code> 内容</td></tr>
+              <tr><td><code>--agents-source=DIR</code></td><td>用本地目录填充 <code>.agents</code>，跳过从 nolang 拉取（离线可用）</td></tr>
+              <tr><td><code>--no-sync-agents</code></td><td>生成时不拉取 agents，只保留空的 <code>.agents/</code> 骨架（完全离线）</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="note">环境变量：<code>NO_BOOTSTRAP_SRC</code>、<code>NO_BOOTSTRAP_REPO</code>、<code>NO_BOOTSTRAP_BRANCH</code>、<code>NO_INSTALL_DIR</code>、<code>NO_BIN</code>。</div>
+        <div class="note">环境变量：<code>NO_BOOTSTRAP_SRC</code>、<code>NO_BOOTSTRAP_REPO</code>、<code>NO_BOOTSTRAP_BRANCH</code>、<code>NO_LANG_REPO</code>、<code>NO_LANG_BRANCH</code>、<code>NO_INSTALL_DIR</code>、<code>NO_BIN</code>。</div>
       </div>
     </section>
 

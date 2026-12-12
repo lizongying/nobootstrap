@@ -1,6 +1,8 @@
 #!/bin/sh
-# End-to-end smoke test for nobootstrap. No network, no compiler required.
-# If NO_BIN points to a working `no` binary, the generated project is run too.
+# End-to-end smoke test for nobootstrap. No network required.
+# A `no` binary is required now that the package skeleton is scaffolded by
+# `no init` / `no new`; set NO_BIN or have `no` on PATH. The generated project
+# is also compiled and run with that binary.
 
 set -eu
 
@@ -12,6 +14,18 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 ok() { printf '  ok  %s\n' "$*"; }
 
 BOOT="$SRC/bootstrap.sh"
+
+# The package skeleton comes from the compiler itself, so a `no` binary is
+# mandatory. Resolve it once and export so every bootstrap call uses the same.
+NOB="${NO_BIN:-}"
+if [ -z "$NOB" ] && command -v no >/dev/null 2>&1; then
+    NOB=$(command -v no)
+fi
+if [ -z "$NOB" ] || [ ! -x "$NOB" ]; then
+    fail 'no compiler not found (set NO_BIN or put `no` on PATH)'
+fi
+NO_BIN="$NOB"
+export NO_BIN
 
 # No agents are vendored anymore: bootstrap fetches them from nolang by default.
 # For this offline test, feed it a minimal local fixture via --agents-source.
@@ -44,6 +58,17 @@ fi
 grep -F -q 'make sync-agents' "$BOOT" \
     || fail 'bootstrap.sh does not call make sync-agents by default'
 ok 'agents are fetched from nolang, not vendored'
+
+# The package skeleton must come from the official `no init` / `no new`, not
+# from hardcoded heredocs in bootstrap.sh.
+grep -F -q '"$NO" init' "$BOOT" \
+    || fail 'bootstrap.sh does not call `no init`'
+grep -F -q '"$NO" new "$PROJECT_NAME"' "$BOOT" \
+    || fail 'bootstrap.sh does not call `no new`'
+if grep -F -q 'cat > "$PKG/package.noml"' "$BOOT"; then
+    fail 'bootstrap.sh still hardcodes the package skeleton'
+fi
+ok 'package skeleton is scaffolded by no init / no new'
 
 # --no-sync-agents must scaffold offline with an intact .agents/ skeleton.
 mkdir -p "$WORK/offline"
@@ -129,10 +154,8 @@ sh "$WORK/inplace/scripts/sync-agents.sh" --root="$WORK/inplace" --check >/dev/n
     || fail '--here links broken'
 ok '--here scaffolds the current directory'
 
-if [ -n "${NO_BIN:-}" ] && [ -x "$NO_BIN" ]; then
-    OUT=$("$NO_BIN" run "$ROOT/demo-app" 2>&1) || fail "no run failed: $OUT"
-    case "$OUT" in *'Hello, demo-app'*) ;; *) fail "unexpected run output: $OUT" ;; esac
-    ok 'generated project compiles and runs with no'
-fi
+OUT=$("$NO_BIN" run "$ROOT/demo-app" 2>&1) || fail "no run failed: $OUT"
+case "$OUT" in *'Hello, Nolang!'*) ;; *) fail "unexpected run output: $OUT" ;; esac
+ok 'generated project compiles and runs with no (Hello, Nolang!)'
 
 printf 'PASS: nobootstrap selftest\n'

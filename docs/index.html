@@ -293,7 +293,7 @@
     <section id="quickstart">
       <div class="wrap">
         <h2>快速开始</h2>
-        <p class="sub">从零到 <code>Hello, myapp</code> 只需三步。</p>
+        <p class="sub">从零到 <code>Hello, Nolang!</code> 只需三步。</p>
         <div class="steps">
           <div class="step">
             <h3>生成工作区</h3>
@@ -301,11 +301,11 @@
           </div>
           <div class="step">
             <h3>进入项目并运行</h3>
-            <p><code>cd myapp &amp;&amp; no run myapp</code> —— 输出 <code>Hello, myapp</code>。</p>
+            <p><code>cd myapp &amp;&amp; no run myapp</code> —— 输出 <code>Hello, Nolang!</code>（<code>no new</code> 的默认入口）。</p>
           </div>
           <div class="step">
-            <h3>还没有编译器？</h3>
-            <p>生成时加 <code>--with-no</code>，或单独运行 <code>curl -fsSL https://raw.githubusercontent.com/lizongying/nolang/main/install.sh | sh</code>。</p>
+            <h3>需要编译器</h3>
+            <p>包骨架由 <code>no init</code> / <code>no new</code> 现场生成，所以生成时需要可用的 <code>no</code>：加 <code>--with-no</code> 一并安装，或用 <code>NO_BIN</code> 指定。</p>
           </div>
         </div>
         <div class="note">生成的 <code>package.noml</code> 默认写 <code>compiler.version: 'latest'</code>，与 CI 里 <code>setup-nolang</code> 的默认版本一致。</div>
@@ -330,7 +330,7 @@
 │       └── release.yml
 ├── scripts/
 │   └── sync-agents.sh
-└── myapp/                   <span class="dim">同名子项目</span>
+└── myapp/                   <span class="dim">同名子项目（no new myapp 生成）</span>
     ├── main.no
     ├── lib.no
     ├── package.noml

@@ -352,6 +352,10 @@ sh scripts/sync-agents.sh --check # 只检查软链接，不修改
 - push 或 PR：\`.github/workflows/test.yml\` 用 setup-nolang 安装 \`no\`，编译并运行 \`${PROJECT_NAME}\`，再跑 \`no test ${PROJECT_NAME}/tests\`；可执行文件与 \`${PROJECT_NAME}-ast.zip\` 上传为 CI 制品。
 - 推送 \`v*\` tag：\`.github/workflows/release.yml\` 交叉编译多平台二进制并打包 \`${PROJECT_NAME}-ast.zip\`，上传 CI 制品、生成 checksums 并发布 GitHub Release。
 - 也可在 Actions 页手动触发 Release 并指定 tag，给已有 Release 补发资产。
+
+## Contributing
+
+Feedback and contributions are always welcome! If you run into a bug or come up with an idea for a new feature while using nobootstrap, feel free to open an issue or submit a pull request at [lizongying/nolang](https://github.com/lizongying/nolang).
 EOF
 
 cp "$SRC_DIR/templates/Makefile" "$ROOT/Makefile"

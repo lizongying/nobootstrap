@@ -166,3 +166,7 @@ sh bootstrap.sh --no-sync-agents myapp                   # 离线：只建 .agen
 | `templates/github/` | 内置 CI 模板：`setup-nolang` action、`test.yml`、`release.yml` |
 | `scripts/sync-agents.sh` | 幂等地创建/检查工具目录软链接，同时被复制到生成的项目 |
 | `scripts/selftest.sh` | 离线端到端自检（临时 fixture 模拟 agents，不联网；需可用的 no 生成包） |
+
+## Contributing
+
+Feedback and contributions are always welcome! If you run into a bug or come up with an idea for a new feature while using nobootstrap, feel free to open an issue or submit a pull request at [lizongying/nolang](https://github.com/lizongying/nolang).

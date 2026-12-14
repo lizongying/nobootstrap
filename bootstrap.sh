@@ -72,6 +72,7 @@ Result (NAME=myapp):
   ├── .cursor/ ...       symlinks back into .agents/ (same for other tools)
   ├── .github/           setup-nolang action + test / release workflows
   ├── README.md
+  ├── LICENSE            MIT License (default)
   └── myapp/             same-named package
       ├── main.no
       ├── lib.no
@@ -123,6 +124,7 @@ fi
 [ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
 [ -f "$SRC_DIR/templates/Makefile" ] || die "missing templates/Makefile in $SRC_DIR"
 [ -f "$SRC_DIR/templates/CONTRIBUTING.md" ] || die "missing templates/CONTRIBUTING.md in $SRC_DIR"
+[ -f "$SRC_DIR/templates/LICENSE" ] || die "missing templates/LICENSE in $SRC_DIR"
 
 # ── project name / target directory ────────────────────────────────────────
 if [ -z "$PROJECT_NAME" ]; then
@@ -251,10 +253,10 @@ Thumbs.db
 .deveco/
 .cline/
 .codex/
+.nuwax-harness/
 
 # Local agent notes: rules / skills are tracked, plans / specs stay local
-.agents/plans/
-.agents/specs/
+.agents/
 
 # Scratch space (see tmp/README.md — ignored, never a source of truth)
 tmp/
@@ -324,7 +326,7 @@ curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh
 
 ## 许可
 
-按项目实际情况填写。
+本项目默认采用 [MIT License](LICENSE)；如需更换许可，请替换 \`LICENSE\` 并更新本节。
 EOF
 
 # Developer-facing docs go to CONTRIBUTING.md; user-facing docs stay in README.md.
@@ -333,6 +335,16 @@ sed "s/__PROJECT__/${PROJECT_NAME}/g" "$SRC_DIR/templates/CONTRIBUTING.md" > "$R
 mv "$ROOT/CONTRIBUTING.md.tmp" "$ROOT/CONTRIBUTING.md"
 if grep -q '__PROJECT__' "$ROOT/CONTRIBUTING.md"; then
     die "unrendered __PROJECT__ placeholder in $ROOT/CONTRIBUTING.md"
+fi
+
+# Default MIT license: render the copyright holder (project name) and year.
+YEAR=$(date +%Y)
+sed -e "s/__PROJECT__/${PROJECT_NAME}/g" -e "s/__YEAR__/${YEAR}/g" \
+    "$SRC_DIR/templates/LICENSE" > "$ROOT/LICENSE.tmp" \
+    || die "cannot render templates/LICENSE"
+mv "$ROOT/LICENSE.tmp" "$ROOT/LICENSE"
+if grep -E -q '__PROJECT__|__YEAR__' "$ROOT/LICENSE"; then
+    die "unrendered placeholder in $ROOT/LICENSE"
 fi
 
 cp "$SRC_DIR/templates/Makefile" "$ROOT/Makefile"

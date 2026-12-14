@@ -39,7 +39,7 @@ cd "$WORK"
 sh "$BOOT" --src="$SRC" $EXTRA demo-app >/dev/null 2>&1 || fail 'bootstrap exited non-zero'
 
 ROOT="$WORK/demo-app"
-for f in AGENTS.md CONTRIBUTING.md Makefile README.md workspace.noml .gitignore tmp/README.md \
+for f in AGENTS.md CONTRIBUTING.md Makefile README.md LICENSE workspace.noml .gitignore tmp/README.md \
          .agents/skills/nolang-app/SKILL.md .agents/rules/nolang-red-lines.md \
          scripts/sync-agents.sh \
          .github/actions/setup-nolang/action.yml \
@@ -49,6 +49,16 @@ for f in AGENTS.md CONTRIBUTING.md Makefile README.md workspace.noml .gitignore 
     [ -f "$ROOT/$f" ] || fail "missing $f"
 done
 ok 'generated files'
+
+grep -F -q 'MIT License' "$ROOT/LICENSE" || fail 'LICENSE is not MIT'
+grep -F -q "Copyright (c) $(date +%Y) demo-app" "$ROOT/LICENSE" \
+    || fail 'LICENSE not rendered with project name / year'
+if grep -Eq '__PROJECT__|__YEAR__' "$ROOT/LICENSE"; then
+    fail 'unrendered placeholder in LICENSE'
+fi
+grep -F -q '[MIT License](LICENSE)' "$ROOT/README.md" \
+    || fail 'README.md does not point to LICENSE'
+ok 'LICENSE defaults to MIT with rendered copyright'
 
 # bootstrap must not depend on a vendored agents snapshot, and must invoke the
 # generated Makefile's sync-agents by default.

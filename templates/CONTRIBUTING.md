@@ -23,6 +23,7 @@ __PROJECT__/
 ├── AGENTS.md          # AI agent 指南（结构 / 命令 / 约定）
 ├── CONTRIBUTING.md    # 本文件：开发者指南
 ├── README.md          # 用户指南：安装、使用
+├── LICENSE            # MIT 许可（默认，可替换）
 ├── Makefile           # make sync-agents / sync-links
 ├── workspace.noml     # 登记同名包
 ├── .agents/           # rules / skills（来自 nolang）+ plans / specs（本地，唯一权威）

@@ -31,14 +31,15 @@ sh bootstrap.sh --no-sync-agents myapp                   # 离线：只建 .agen
 生成结果由三部分组成，改任何一处都要同步检查其余两处：
 
 1. `bootstrap.sh` 里直接 `cat >` 出的文件（`README.md`、`AGENTS.md`、`.gitignore`、`tmp/README.md`）。
-2. `templates/` 下渲染的文件：`Makefile`、`CONTRIBUTING.md`、`github/`。
+2. `templates/` 下渲染的文件：`Makefile`、`CONTRIBUTING.md`、`LICENSE`、`github/`。
 3. `no init` / `no new` 现场生成的包骨架（不要手写）。
 
 **文档分工**：面向普通用户的安装、使用、参数写进生成的 `README.md`；面向开发者的目录结构、
 构建、测试、Agent 配置、CI、提交约定写进 `templates/CONTRIBUTING.md`（`__PROJECT__` 占位符
 会替换成项目名）。不要把开发者内容塞回 README。
 
-**占位符**：模板里的 `__PROJECT__` 必须全部替换；`bootstrap.sh` 在渲染后会检查残留并报错。
+**占位符**：模板里的 `__PROJECT__` 与 `LICENSE` 里的 `__YEAR__` 必须全部替换；
+`bootstrap.sh` 在渲染后会检查残留并报错。
 
 **忽略规则**：生成的 `.gitignore` 跟踪 `.agents/rules` 与 `.agents/skills`，只忽略
 `.agents/plans/`、`.agents/specs/`、`tmp/` 与构建产物。
@@ -97,6 +98,7 @@ sh scripts/sync-agents.sh --check
 | `bootstrap.sh` | 真正的生成器，可独立运行 |
 | `templates/Makefile` | 生成到项目根目录的 `sync-agents` / `sync-links` 模板（bootstrap 生成时自动调用前者） |
 | `templates/CONTRIBUTING.md` | 生成到项目根目录的开发者指南模板：`__PROJECT__` 会替换为项目名；开发者向写这里，用户向写 `README.md` |
+| `templates/LICENSE` | 生成到项目根目录的默认 MIT 许可模板：`__PROJECT__` / `__YEAR__` 会替换为项目名与当前年份 |
 | `templates/github/` | 内置 CI 模板：`setup-nolang` action、`test.yml`、`release.yml` |
 | `scripts/sync-agents.sh` | 幂等地创建/检查工具目录软链接，同时被复制到生成的项目 |
 | `scripts/selftest.sh` | 离线端到端自检（临时 fixture 模拟 agents，不联网；需可用的 no 生成包） |

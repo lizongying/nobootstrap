@@ -65,6 +65,7 @@ Options:
 Result (NAME=myapp):
   myapp/                 workspace root
   ├── AGENTS.md          agent guide for this workspace
+  ├── CONTRIBUTING.md    developer guide (user-facing docs go to README.md)
   ├── Makefile           sync-agents / sync-links utilities
   ├── workspace.noml     registers `myapp: './myapp'`
   ├── .agents/           canonical rules / skills (from nolang) + local plans / specs
@@ -121,6 +122,7 @@ fi
 [ -d "$SRC_DIR/templates/github" ] || die "missing templates/github in $SRC_DIR"
 [ -f "$SRC_DIR/scripts/sync-agents.sh" ] || die "missing scripts/sync-agents.sh in $SRC_DIR"
 [ -f "$SRC_DIR/templates/Makefile" ] || die "missing templates/Makefile in $SRC_DIR"
+[ -f "$SRC_DIR/templates/CONTRIBUTING.md" ] || die "missing templates/CONTRIBUTING.md in $SRC_DIR"
 
 # ── project name / target directory ────────────────────────────────────────
 if [ -z "$PROJECT_NAME" ]; then
@@ -178,6 +180,8 @@ cat > "$ROOT/AGENTS.md" <<EOF
 | 路径 | 职责 |
 | --- | --- |
 | \`workspace.noml\` | 工作区根定义，登记各包路径 |
+| \`README.md\` | 面向普通用户的安装 / 使用说明 |
+| \`CONTRIBUTING.md\` | 面向开发者 / 贡献者的构建、测试与提交约定（用户向内容写 \`README.md\`） |
 | \`Makefile\` | \`make sync-agents\` 从 nolang 拉取 skills/rules；\`make sync-links\` 刷新软链接 |
 | \`${PROJECT_NAME}/\` | 同名 Nolang 包，由 \`no new ${PROJECT_NAME}\` 生成：\`main.no\` / \`lib.no\` / \`src/\` / \`tests/\` |
 | \`.agents/rules/\` | 项目红线与通用规则 |
@@ -248,7 +252,7 @@ Thumbs.db
 .cline/
 .codex/
 
-# Local agent notes
+# Local agent notes: rules / skills are tracked, plans / specs stay local
 .agents/plans/
 .agents/specs/
 
@@ -298,27 +302,6 @@ cat > "$ROOT/README.md" <<EOF
 
 由 [nobootstrap](https://github.com/lizongying/nobootstrap) 生成的 Nolang 工作区。
 
-## 结构
-
-\`\`\`
-${PROJECT_NAME}/
-├── AGENTS.md          # AI agent 指南
-├── Makefile           # make sync-agents / sync-links
-├── workspace.noml     # 登记同名包
-├── .agents/           # rules / skills / plans / specs（唯一权威）
-├── .github/
-│   ├── actions/setup-nolang/  # 安装自带 LLVM 的 no 编译器
-│   └── workflows/             # test.yml（自检）/ release.yml（发布）
-├── scripts/
-│   └── sync-agents.sh # 同步 .agents 到各工具目录
-└── ${PROJECT_NAME}/   # 同名包
-    ├── main.no
-    ├── lib.no
-    ├── package.noml
-    ├── src/utils.no
-    └── tests/test.no
-\`\`\`
-
 ## 快速开始
 
 \`\`\`sh
@@ -326,37 +309,31 @@ no run ${PROJECT_NAME}
 # 输出: Hello, Nolang!   （\`no new\` 生成的默认入口）
 \`\`\`
 
-包名、\`package.noml\`、入口与导出文件均由官方 \`no new ${PROJECT_NAME}\` 生成，
-\`compiler.version\` 默认 \`latest\`，与 CI 的 \`setup-nolang\` 默认版本一致。
-
 若尚无 \`no\` 编译器：
 
 \`\`\`sh
 curl -fsSL https://raw.githubusercontent.com/${NOLANG_REPO}/main/install.sh | sh
 \`\`\`
 
-## 同步 Agent 配置
+## 文档
 
-\`\`\`sh
-make sync-agents                 # 从 nolang 仓库拉取最新 skills/rules 到 .agents/
-make sync-links                  # 创建/修复工具目录中的软链接
-sh scripts/sync-agents.sh --check # 只检查软链接，不修改
-\`\`\`
+- [\`CONTRIBUTING.md\`](CONTRIBUTING.md) —— 开发者指南：目录结构、构建与测试、Agent 配置、
+  CI / 发布、提交约定
+- [AGENTS.md](AGENTS.md) —— AI agent 与工作区约定（红线、命令、路由）
+- \`.agents/\` —— 规则与技能的权威来源
 
-\`make sync-agents\` 只覆盖远端有的文件，本地独有的 skills/rules 会保留，\`.agents/plans/\`
-与 \`.agents/specs/\` 不受影响；可用 \`make sync-agents NO_LANG_BRANCH=<ref>\` 指定分支。
-更新 \`.agents/\` 内容后运行 \`make sync-links\` 刷新软链接；详见 \`AGENTS.md\`。
+## 许可
 
-## CI / Release
-
-- push 或 PR：\`.github/workflows/test.yml\` 用 setup-nolang 安装 \`no\`，编译并运行 \`${PROJECT_NAME}\`，再跑 \`no test ${PROJECT_NAME}/tests\`；可执行文件与 \`${PROJECT_NAME}-ast.zip\` 上传为 CI 制品。
-- 推送 \`v*\` tag：\`.github/workflows/release.yml\` 交叉编译多平台二进制并打包 \`${PROJECT_NAME}-ast.zip\`，上传 CI 制品、生成 checksums 并发布 GitHub Release。
-- 也可在 Actions 页手动触发 Release 并指定 tag，给已有 Release 补发资产。
-
-## Contributing
-
-Feedback and contributions are always welcome! If you run into a bug or come up with an idea for a new feature while using nobootstrap, feel free to open an issue or submit a pull request at [lizongying/nolang](https://github.com/lizongying/nolang).
+按项目实际情况填写。
 EOF
+
+# Developer-facing docs go to CONTRIBUTING.md; user-facing docs stay in README.md.
+sed "s/__PROJECT__/${PROJECT_NAME}/g" "$SRC_DIR/templates/CONTRIBUTING.md" > "$ROOT/CONTRIBUTING.md.tmp" \
+    || die "cannot render templates/CONTRIBUTING.md"
+mv "$ROOT/CONTRIBUTING.md.tmp" "$ROOT/CONTRIBUTING.md"
+if grep -q '__PROJECT__' "$ROOT/CONTRIBUTING.md"; then
+    die "unrendered __PROJECT__ placeholder in $ROOT/CONTRIBUTING.md"
+fi
 
 cp "$SRC_DIR/templates/Makefile" "$ROOT/Makefile"
 

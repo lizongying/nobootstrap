@@ -39,7 +39,7 @@ cd "$WORK"
 sh "$BOOT" --src="$SRC" $EXTRA demo-app >/dev/null 2>&1 || fail 'bootstrap exited non-zero'
 
 ROOT="$WORK/demo-app"
-for f in AGENTS.md Makefile README.md workspace.noml .gitignore tmp/README.md \
+for f in AGENTS.md CONTRIBUTING.md Makefile README.md workspace.noml .gitignore tmp/README.md \
          .agents/skills/nolang-app/SKILL.md .agents/rules/nolang-red-lines.md \
          scripts/sync-agents.sh \
          .github/actions/setup-nolang/action.yml \
@@ -97,8 +97,18 @@ if grep -E -q '^[[:space:]]+git[[:space:]]+[^#]*checkout' "$ROOT/Makefile"; then
 fi
 grep -F -q 'make sync-agents' "$ROOT/AGENTS.md" \
     || fail 'AGENTS.md does not document make sync-agents'
-grep -F -q 'make sync-agents' "$ROOT/README.md" \
-    || fail 'README.md does not document make sync-agents'
+grep -F -q 'make sync-agents' "$ROOT/CONTRIBUTING.md" \
+    || fail 'CONTRIBUTING.md does not document make sync-agents'
+grep -F -q '面向开发者' "$ROOT/CONTRIBUTING.md" \
+    || fail 'CONTRIBUTING.md missing developer-doc guidance'
+grep -F -q '[`CONTRIBUTING.md`](CONTRIBUTING.md)' "$ROOT/README.md" \
+    || fail 'README.md does not point to CONTRIBUTING.md'
+grep -F -q 'demo-app' "$ROOT/CONTRIBUTING.md" \
+    || fail 'CONTRIBUTING.md not rendered with project name'
+if grep -q '__PROJECT__' "$ROOT/CONTRIBUTING.md"; then
+    fail 'unrendered __PROJECT__ placeholder in CONTRIBUTING.md'
+fi
+ok 'CONTRIBUTING.md documents the developer/user doc split'
 if command -v make >/dev/null 2>&1; then
     make -C "$ROOT" -n sync-agents >/dev/null 2>&1 \
         || fail 'generated Makefile sync-agents target does not parse'
